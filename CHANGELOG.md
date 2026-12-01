@@ -6,6 +6,10 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+### Fixed
+
+- Polling `get_editor_state` before a scene is loaded returns `scene: null` without logging a scene error in Creator.
+
 ## [0.7.6] - 2026-11-18
 
 ### Added

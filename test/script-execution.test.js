@@ -101,7 +101,7 @@ test('log capture is bounded, redacted and does not execute custom inspection or
 
 // Load the actual Cocos entrypoints with a small editor/scene host. Script execution
 // and registry result handling are real; there is no test-only production export.
-function hosts(t) {
+function hosts(t, getScene = () => ({ name: 'Smoke Scene' })) {
   const { targetConsole, printed } = consoleFixture();
   const root = path.resolve(__dirname, '..');
   const editorFile = path.join(root, 'browser.js');
@@ -115,7 +115,7 @@ function hosts(t) {
   const service = new Service();
   const sceneFile = path.join(root, 'scene.js');
   const sceneModule = { exports: {}, paths: [] };
-  const cc = { Node: class {}, Vec3: class {}, Quat: class {}, Color: class {}, director: { getScene: () => ({ name: 'Smoke Scene' }) } };
+  const cc = { Node: class {}, Vec3: class {}, Quat: class {}, Color: class {}, director: { getScene } };
   vm.runInNewContext(fs.readFileSync(sceneFile, 'utf8'), {
     module: sceneModule, exports: sceneModule.exports, Editor: editor, global: { Editor: editor },
     require: (name) => name === 'cc' ? cc : editorRequire(name), console: targetConsole,
@@ -131,6 +131,25 @@ function hosts(t) {
   service.toolRegistry = registry;
   return { service, registry, history, printed, runtime, scene: sceneModule.exports.methods };
 }
+
+test('editor state can be polled before the first scene is loaded', async (t) => {
+  global.Editor = { Selection: { getSelected: () => [] } };
+  t.after(() => { delete global.Editor; });
+
+  let activeScene = null;
+  const { registry } = hosts(t, () => activeScene);
+
+  const readEditorScene = async () => {
+    const { value } = await registry.callToolDetailed('get_editor_state', {});
+    return value.data.scene;
+  };
+
+  assert.equal(await readEditorScene(), null);
+  await assert.rejects(registry.callToolDetailed('get_scene_info', {}), /No active scene is loaded/);
+
+  activeScene = { name: 'Smoke Scene', uuid: 'scene-uuid', children: [] };
+  assert.deepEqual(await readEditorScene(), { sceneName: 'Smoke Scene', uuid: 'scene-uuid', childCount: 0 });
+});
 
 test('both native execution paths and compatibility aliases expose logs separately without changing return data', async (t) => {
   const { registry, history, printed } = hosts(t);
