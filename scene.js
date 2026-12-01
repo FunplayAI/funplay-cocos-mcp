@@ -51,6 +51,14 @@ function getScene() {
   return scene;
 }
 
+function summarizeScene(scene) {
+  return {
+    sceneName: scene.name,
+    uuid: scene.uuid,
+    childCount: scene.children.length,
+  };
+}
+
 function getComponentNames(node) {
   const components = Array.isArray(node.components) ? node.components : [];
   return components
@@ -618,14 +626,17 @@ async function executeUserCode(code, args, scriptConsole = console) {
 }
 
 exports.methods = {
+  async getActiveSceneSummary() {
+    const scene = director.getScene();
+    return scene ? summarizeScene(scene) : null;
+  },
+
   async getSceneInfo(options = {}) {
     const maxDepth = Number.isFinite(options.maxDepth) ? options.maxDepth : 2;
     const includeComponents = options.includeComponents !== false;
     const scene = getScene();
     return {
-      sceneName: scene.name,
-      uuid: scene.uuid,
-      childCount: scene.children.length,
+      ...summarizeScene(scene),
       nodes: scene.children
         .map((child) => summarizeNode(child, 1, Math.max(1, maxDepth), includeComponents, true))
         .filter(Boolean),
