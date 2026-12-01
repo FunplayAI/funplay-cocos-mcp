@@ -6,9 +6,11 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-01
+
 ### Fixed
 
-- Polling `get_editor_state` before a scene is loaded returns `scene: null` without logging a scene error in Creator.
+- Polling `get_editor_state` before a scene is loaded returns `scene: null` without logging a scene error in Creator. [PR #29](https://github.com/FunplayAI/funplay-cocos-mcp/pull/29)
 
 ## [0.7.6] - 2026-11-18
 
