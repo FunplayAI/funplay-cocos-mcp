@@ -74,13 +74,16 @@ function mockEditorRequests(t, handler) {
 
 test('core profile exposes the documented focused tool set', () => {
   const tools = createRegistry('core').listTools();
-  assert.equal(tools.length, 39);
+  assert.equal(tools.length, 42);
   assert.equal(tools.some((tool) => tool.name === 'execute_javascript'), true);
   assert.equal(tools.some((tool) => tool.name === 'get_editor_state'), true);
   assert.equal(tools.some((tool) => tool.name === 'get_tool_catalog'), true);
   assert.equal(tools.some((tool) => tool.name === 'validate_scene'), true);
   assert.equal(tools.some((tool) => tool.name === 'inspect_asset_dependencies'), true);
   assert.equal(tools.some((tool) => tool.name === 'get_build_status'), true);
+  assert.equal(tools.some((tool) => tool.name === 'get_build_config'), true);
+  assert.equal(tools.some((tool) => tool.name === 'build_project'), true);
+  assert.equal(tools.some((tool) => tool.name === 'save_build_config'), true);
   assert.equal(tools.some((tool) => tool.name === 'get_preview_mode'), true);
   assert.equal(tools.some((tool) => tool.name === 'get_performance_snapshot'), true);
   assert.equal(tools.some((tool) => tool.name === 'create_scene'), true);
@@ -91,7 +94,7 @@ test('core profile exposes the documented focused tool set', () => {
 
 test('full profile exposes all built-in tools', () => {
   const tools = createRegistry('full').listTools();
-  assert.equal(tools.length, 106);
+  assert.equal(tools.length, 109);
   assert.equal(tools.some((tool) => tool.name === 'write_file'), true);
   assert.equal(tools.some((tool) => tool.name === 'edit_prefab_json'), true);
   assert.equal(tools.some((tool) => tool.name === 'create_prefab_from_node'), true);

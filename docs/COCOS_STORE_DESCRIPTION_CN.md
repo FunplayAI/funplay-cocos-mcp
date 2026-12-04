@@ -14,7 +14,7 @@ Funplay MCP for Cocos 是一款面向 **Cocos Creator 3.8 及以上版本**的�
 - **场景与资源自动化**：支持创建和打开场景、检查和修改节点及组件、创建 Prefab、分析资源依赖、验证 Prefab 引用并刷新资源数据库。
 - **预览与可视化验证**：支持浏览器预览、编辑器 Game View 和模拟器模式，可获取浏览器预览地址，并通过编辑器、场景或预览截图验证结果。
 - **一键配置 AI 客户端**：可在插件面板中为 Claude Code、Cursor、Codex、VS Code、Trae、Kiro、Qoder、Kimi Code、OpenCode、CodeBuddy IDE（4.0+）生成或写入 MCP 配置；支持 Skills 的客户端还可一键安装缺少的内置工作流和 UI Skills。
-- **灵活的工具 Profile**：默认 `core` Profile 提供 39 个高频工具；需要完整能力时可切换到 `full`，也可以按分类或工具名称自定义暴露范围。
+- 默认 `core` Profile 提供 42 个工具。可以切换到 `full` 使用完整工具集，也可以按分类或工具名称自定义暴露范围。
 - **多窗口管理面板**：提供风格统一的 MCP Server、Tool Exposure、MCP Settings、Project Skills 窗口，用于管理服务、工具范围、客户端配置和 Skills，不再附带输出或日志查看区域。
 - **中英文界面**：菜单和窗口标题跟随 Cocos Creator；窗口内控件与状态提示可跟随 Creator，也可按项目手动指定中文或英文。
 - **自动更新与一键更新**：可检查 GitHub Release 新版本，下载更新包并校验 SHA256；普通安装支持面板内更新。

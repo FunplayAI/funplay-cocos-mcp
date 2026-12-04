@@ -6,6 +6,17 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-03
+
+### Added
+
+- Added an icon and Chinese and English resource descriptions for Creator's Extension Manager. The extension manifest declares support for Creator 3.8.0 and later.
+- Added `get_build_config`, `build_project`, and `save_build_config` for configuring and running Creator Builder tasks from MCP.
+
+### Fixed
+
+- `get_build_status` reads Creator's native task list and reports per-task progress, output paths, and failure logs.
+
 ## [0.7.7] - 2026-12-01
 
 ### Fixed
