@@ -6,6 +6,12 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-07
+
+### Fixed
+
+- Restored Funplay menus on Cocos Creator 3.8.0 and adapted Builder to its embedded Node runtime and native task messages.
+
 ## [0.7.8] - 2026-12-03
 
 ### Added

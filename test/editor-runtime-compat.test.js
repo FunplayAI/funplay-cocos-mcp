@@ -1,6 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -30,6 +31,67 @@ function project(t) {
 }
 
 const promptSource = '---\nname: inspect_prefab\narguments: prefab_path(required), focus\n---\nInspect {prefab_path}. Focus: {focus}. Keep {undeclared}.\n';
+
+test('older editor runtime: Funplay menu handlers and Builder load without newer Node APIs', (t) => {
+  const result = spawnSync(process.execPath, ['-e', `
+    const assert = require('assert').strict;
+    const Module = require('module');
+    const path = require('path');
+    const appPath = path.join(process.argv[1], 'app.asar');
+    const load = Module._load;
+    Module._load = function (name, ...args) {
+      if (name.startsWith('node:')) throw new Error("Cannot find module '" + name + "'");
+      if (name === 'electron') return { app: { getAppPath: () => appPath } };
+      return load.call(this, name, ...args);
+    };
+    delete Object.hasOwn;
+
+    const opened = [];
+    const tasks = {};
+    let persisted;
+    const taskModule = path.join(appPath, 'builtin', 'builder', 'dist', 'browser', 'tasks.ccc');
+    require.cache[taskModule] = { exports: { manager: { save() { persisted = JSON.parse(JSON.stringify(tasks)); } } } };
+    global.Editor = {
+      App: { version: '3.8.0' },
+      Project: { path: process.argv[1] },
+      Panel: { open(id) { opened.push(id); } },
+      Message: {
+        async request(channel, message, options) {
+          assert.equal(channel, 'builder');
+          if (message === 'query-tasks-info') return { queue: tasks, free: true };
+          if (message === 'query-task') return tasks[options];
+          if (message === 'update-task') { tasks[options.id] = options; return; }
+          if (message === 'save-task') throw new Error('Message does not exist: builder - save-task');
+          if (message === 'query-platform-config') return { order: ['web-desktop'], config: { 'web-desktop': {} } };
+          assert.equal(message, 'check-and-complete-options');
+          return { outputName: 'web-desktop', ...options };
+        },
+      },
+    };
+    async function verify() {
+      const { methods } = require('./browser');
+      const { contributions } = require('./package.json');
+      for (const { message } of contributions.menu) {
+        const [handler] = contributions.messages[message].methods;
+        await methods[handler]();
+      }
+      assert.deepEqual(opened, ['funplay-cocos-mcp', 'funplay-cocos-mcp.tool-exposure',
+        'funplay-cocos-mcp.settings', 'funplay-cocos-mcp.project-skills', 'funplay-cocos-mcp.contact']);
+      const status = await methods.callToolFromPanel('get_build_status');
+      assert.deepEqual(JSON.parse(status).data.result.list, []);
+      const config = await methods.callToolFromPanel('get_build_config', { platform: 'web-desktop' });
+      assert.equal(JSON.parse(config).data.options.platform, 'web-desktop');
+      await assert.rejects(methods.callToolFromPanel('get_build_config', { platform: 'constructor' }), /does not support/);
+      tasks.demo = { id: 'demo', state: 'success', options: { platform: 'web-desktop', outputName: 'web-desktop' } };
+      const saved = await methods.callToolFromPanel('save_build_config', { taskId: 'demo', options: { debug: true } });
+      assert.equal(JSON.parse(saved).data.saved, true);
+      assert.equal(persisted.demo.options.debug, true);
+    }
+    verify().catch((error) => { console.error(error); process.exitCode = 1; });
+  `, project(t)], { cwd: path.join(__dirname, '..'), encoding: 'utf8', timeout: 5000 });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+});
 
 test('older editor runtime: JSONC parsing and updates preserve own-key semantics', () => withoutObjectHasOwn(() => {
   const source = '// keep comment\n{"__proto__":{"safe":true},"hasOwnProperty":false,"mcp":{"old":{"url":"old"}},}';
