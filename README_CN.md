@@ -422,7 +422,7 @@ curl http://127.0.0.1:8765/tools
 
 ## 核心特性
 
-- **106 个内置工具** — 覆盖场景层级、编辑器状态、选择工作流、Prefab、资产、资产依赖、项目指令、UI 创建、组件、文件、日志、脚本诊断、截图、运行态控制、构建/预览辅助、编辑器偏好、事件绑定和输入模拟
+- **109 个内置工具** — 覆盖场景层级、编辑器状态、选择工作流、Prefab、资产、资产依赖、项目指令、UI 创建、组件、文件、日志、脚本诊断、截图、运行态控制、构建/预览辅助、编辑器偏好、事件绑定和输入模拟
 - **统一主工具** — `execute_javascript` 同时支持 `scene` 和 `editor` 两种上下文
 - **Resources 与 Prompts** — 实时项目/日志资源，以及脚本修复、场景验证、可玩原型等可复用工作流
 - **Cocos 图形面板** — `Funplay > MCP Server` 是精简 Dashboard，并提供 Tool Exposure、MCP Settings、Project Skills 子窗口承载复杂工作流
@@ -528,6 +528,10 @@ Funplay MCP for Cocos 当前在 `full` profile 下提供 **109 个工具函数**
 | **运行态** | `get_runtime_state`, `pause_runtime`, `resume_runtime`, `set_time_scale` |
 | **交互与事件** | `emit_node_event`, `simulate_button_click`, `list_button_click_events`, `bind_button_click_event`, `invoke_component_method`, `simulate_mouse_click`, `simulate_mouse_drag`, `simulate_key_press`, `simulate_key_combo`, `simulate_preview_input` |
 | **截图与窗口** | `capture_desktop_screenshot`, `capture_editor_screenshot`, `capture_scene_screenshot`, `capture_game_screenshot`, `capture_preview_screenshot`, `list_editor_windows` |
+
+### 调用组件方法
+
+`invoke_component_method` 的参数按位置传递。纯字符串参数可用 `"args": ["start", "001"]`，字符串会原样传入。包含数字、布尔值、对象或嵌套数组时，使用 `"argsJson": "[42,true,{\"x\":1}]"`，以便 Gemini 等校验参数类型的客户端保留原始类型。两个字段只传一个，无参时都省略。
 
 ## 主工具示例
 

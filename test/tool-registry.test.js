@@ -110,6 +110,59 @@ test('full profile exposes all built-in tools', () => {
   assert.equal(tools.some((tool) => tool.name === 'set_selection'), true);
 });
 
+test('all tool input arrays declare item types for Gemini, including nested schemas', () => {
+  const missing = [];
+  function inspect(schema, path) {
+    if (!schema || typeof schema !== 'object') return;
+    if (schema.type === 'array' && !schema.items?.type) missing.push(path);
+    for (const [key, child] of Object.entries(schema)) inspect(child, `${path}.${key}`);
+  }
+
+  const tools = createRegistry('full').listTools();
+  for (const tool of tools) inspect(tool.inputSchema, tool.name);
+  assert.deepEqual(missing, []);
+
+  for (const name of ['simulate_mouse_click', 'simulate_mouse_drag', 'simulate_key_press', 'simulate_key_combo', 'simulate_preview_input']) {
+    const schema = tools.find((tool) => tool.name === name).inputSchema;
+    assert.equal(schema.properties.modifiers.type, 'array');
+    assert.equal(schema.properties.modifiers.items.type, 'string');
+    assert.equal((schema.required || []).includes('modifiers'), name === 'simulate_key_combo');
+  }
+});
+
+test('component methods preserve literal strings, mixed JSON values and legacy argument arrays', async () => {
+  const calls = [];
+  const registry = createRegistry('custom', undefined, { enabledTools: ['invoke_component_method'] }, {
+    sceneBridge: { call: async (method, payload) => calls.push({ method, payload }) },
+  });
+  const schema = registry.listTools().find((tool) => tool.name === 'invoke_component_method').inputSchema;
+  assert.equal(schema.properties.args.type, 'array');
+  assert.equal(schema.properties.args.items.type, 'string');
+  assert.equal(schema.properties.argsJson.type, 'string');
+
+  const target = { path: 'Canvas/Player', componentName: 'Player', methodName: 'updateState' };
+  const mixed = [42, false, null, 'true', { level: 2 }, ['nested', 0]];
+  for (const [input, expected] of [
+    [{}, {}],
+    [{ args: ['0', 'false', '{}'] }, { args: ['0', 'false', '{}'] }],
+    [{ args: mixed }, { args: mixed }],
+    [{ argsJson: JSON.stringify(mixed) }, { args: mixed }],
+    [{ argsJson: '[]' }, { args: [] }],
+  ]) {
+    await registry.callTool('invoke_component_method', { ...target, ...input });
+    assert.deepEqual(calls.shift(), { method: 'invokeComponentMethod', payload: { ...target, ...expected } });
+  }
+});
+
+test('invalid or ambiguous component arguments fail before invoking the method', async () => {
+  const registry = createRegistry('full', undefined, {}, {
+    sceneBridge: { call: async () => assert.fail('Invalid arguments reached the scene') },
+  });
+  for (const input of [{ argsJson: '[' }, { argsJson: '{}' }, { argsJson: ['[]'] }, { args: '[]' }, { args: [], argsJson: '[1]' }]) {
+    await assert.rejects(registry.callTool('invoke_component_method', { methodName: 'run', ...input }), /args/);
+  }
+});
+
 test('recommended project skill tool records managed template metadata', async (t) => {
   const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'funplay-cocos-managed-skill-'));
   t.after(() => fs.rmSync(projectPath, { recursive: true, force: true }));

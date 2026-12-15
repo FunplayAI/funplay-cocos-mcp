@@ -6,7 +6,7 @@ Use this checklist before publishing a new release of Funplay MCP for Cocos.
 
 - [ ] `git status` contains only intended release changes
 - [ ] No tracked local junk is present (`.DS_Store`, `.idea/`, `node_modules/`, `Library/`, `Temp/`, `dist/`, `build/`)
-- [ ] `package.json` version matches the intended release
+- [ ] `package.json` version matches the intended release and follows the [version numbering rule](RELEASE_WORKFLOW.md#version-numbering)
 - [ ] `CHANGELOG.md` includes the release notes for the target version
 - [ ] Every GitHub issue resolved by the release is referenced by number and link in `CHANGELOG.md`
 - [ ] `README.md` and `README_CN.md` match the current product behavior

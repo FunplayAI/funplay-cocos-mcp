@@ -422,7 +422,7 @@ Try a higher-level prompt in your AI client:
 
 ## Highlights
 
-- **106 Built-in Tools** — Scene hierarchy, editor state, selection workflows, prefabs, assets, asset dependencies, project instructions, UI creation, components, files, logs, script diagnostics, screenshots, runtime control, build/preview helpers, editor preferences, event binding, and input simulation
+- **109 Built-in Tools** — Scene hierarchy, editor state, selection workflows, prefabs, assets, asset dependencies, project instructions, UI creation, components, files, logs, script diagnostics, screenshots, runtime control, build/preview helpers, editor preferences, event binding, and input simulation
 - **Primary Unified Tool** — `execute_javascript` supports both `scene` and `editor` contexts
 - **Resources & Prompts** — Live project/log resources plus reusable workflows like script fixing, scene validation, and playable prototype creation
 - **Cocos Panel UI** — A compact `Funplay > MCP Server` dashboard plus focused Tool Exposure, MCP Settings, and Project Skills windows for larger workflows
@@ -508,7 +508,7 @@ Browser preview results distinguish same-host automation from LAN access:
 
 ## Built-in Tools
 
-Funplay MCP for Cocos currently ships with **106 tool functions** in the `full` profile:
+Funplay MCP for Cocos currently ships with **109 tool functions** in the `full` profile:
 
 | Category | Tools |
 |----------|-------|
@@ -528,6 +528,10 @@ Funplay MCP for Cocos currently ships with **106 tool functions** in the `full` 
 | **Runtime** | `get_runtime_state`, `pause_runtime`, `resume_runtime`, `set_time_scale` |
 | **Interaction & Events** | `emit_node_event`, `simulate_button_click`, `list_button_click_events`, `bind_button_click_event`, `invoke_component_method`, `simulate_mouse_click`, `simulate_mouse_drag`, `simulate_key_press`, `simulate_key_combo`, `simulate_preview_input` |
 | **Screenshots & Windows** | `capture_desktop_screenshot`, `capture_editor_screenshot`, `capture_scene_screenshot`, `capture_game_screenshot`, `capture_preview_screenshot`, `list_editor_windows` |
+
+### Calling component methods
+
+`invoke_component_method` passes arguments by position. Use `"args": ["start", "001"]` for literal strings. For numbers, booleans, objects or nested arrays, use `"argsJson": "[42,true,{\"x\":1}]"` to preserve types in clients that validate input schemas, including Gemini. Supply only one field, or omit both for a method with no arguments.
 
 ## Primary Tool Examples
 

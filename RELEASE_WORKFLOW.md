@@ -20,6 +20,10 @@ This document records the release workflow for publishing Funplay MCP for Cocos 
 - MCP Registry server name: `io.github.FunplayAI/funplay-cocos-mcp`
 - Default local MCP endpoint: `http://127.0.0.1:8765/`
 
+## Version Numbering
+
+For routine releases, increment the patch component by one. After 9, reset the patch to 0 and increment the minor component. If the minor component also reaches 9 and needs to increment, reset it to 0 and increment the major component. For example, `0.7.9` advances to `0.8.0`, and `0.9.9` advances to `1.0.0`.
+
 ## Version Alignment Rule
 
 Keep these versions aligned:
@@ -74,7 +78,7 @@ The tree should contain only intentional release changes.
 
 ### 2. Update Versions And Notes
 
-Update `package.json` and `CHANGELOG.md`.
+Choose the next version using the [version numbering rule](#version-numbering), then update `package.json` and `CHANGELOG.md`.
 
 Use semantic versions such as `0.3.1`, and keep release headings in this format:
 

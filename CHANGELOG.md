@@ -6,6 +6,16 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-15
+
+### Fixed
+
+- Fixed missing array item types that could cause Gemini to reject the tool list when `invoke_component_method` or any of the five input simulation tools was enabled. Reconnect your MCP client after updating the Creator extension to refresh the tool definitions.
+
+### Added
+
+- `invoke_component_method` now accepts `argsJson` for mixed arguments such as `[42,true,{"x":1}]`. Use `args` for literal strings. The server still accepts native mixed arrays from existing clients.
+
 ## [0.7.9] - 2026-12-07
 
 ### Fixed
