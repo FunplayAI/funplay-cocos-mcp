@@ -47,7 +47,7 @@ function createCodeBuddyFixture(t) {
 test('CodeBuddy uses the Cocos project root, not CLI global storage or the enclosing Git root', (t) => {
   const { options, config, target } = createCodeBuddyFixture(t);
   fs.mkdirSync(path.join(options.homePath, '.git'));
-  assert.equal(target.name, 'CodeBuddy IDE');
+  assert.equal(target.name, 'CodeBuddy IDE 4.x');
   assert.equal(target.configPath, path.join(config.projectPath, '.mcp.json'));
   assert.equal(target.rootKey, 'mcpServers');
   assert.equal(target.isJsonc, true);
@@ -123,7 +123,8 @@ test('Qoder and Kimi Code targets use their official user-level MCP files', (t) 
 
   assert.deepEqual(qoder, {
     id: 'qoder',
-    name: 'Qoder',
+    name: 'Qoder CLI / App',
+    setupHintKey: 'client.qoder_settings_hint',
     configPath: path.join(options.homePath, '.qoder', 'settings.json'),
     rootKey: 'mcpServers',
     entry: {
@@ -433,4 +434,64 @@ test('Claude Code creates a forward-slash project key when none exists', (t) => 
 
   assert.deepEqual(Object.keys(written.projects), ['D:/repos/game']);
   assert.ok(written.projects['D:/repos/game'].mcpServers[result.serverName]);
+});
+
+test('Qoder configures only the selected edition and keeps independent statuses', (t) => {
+  const targets = [
+    ['qoder', '.qoder', 'settings.json'],
+    ['qoder_ide', '.qoder', 'mcp.json'],
+    ['qoder_cn', '.qoder-cn', 'mcp.json'],
+    ['qoder_cn_cli', '.qoder-cn', 'settings.json'],
+  ];
+  for (const [id, folder, file] of targets) {
+    const options = createTargetOptions(t);
+    const config = { ...CONFIG, projectPath: path.join(options.homePath, 'game') };
+    const target = buildTargets(config, options).find(entry => entry.id === id);
+    const expected = file === 'mcp.json' ? { url: serverUrl(config) } : { type: 'http', url: serverUrl(config) };
+    assert.deepEqual(JSON.parse(formatTargetPreview(target)), { mcpServers: { [target.serverName]: expected } });
+    const result = configureTarget(config, id, options);
+    assert.equal(result.configPath, path.join(options.homePath, folder, file));
+    assert.deepEqual(fs.readdirSync(options.homePath), [folder]);
+    assert.deepEqual(fs.readdirSync(path.dirname(result.configPath)), [file]);
+    assert.deepEqual(JSON.parse(fs.readFileSync(result.configPath, 'utf8')).mcpServers[result.serverName], expected);
+    const statuses = getTargetStatuses(config, options).filter(item => item.id.startsWith('qoder') && item.configured);
+    assert.deepEqual(statuses.map(item => item.id), [id]);
+  }
+});
+
+test('CLI overrides do not redirect Qoder IDE and CN settings stay separate', (t) => {
+  const options = createTargetOptions(t);
+  const home = options.homePath;
+  options.env = { QODER_CONFIG_DIR: path.join(home, 'intl'), QODERCN_CONFIG_DIR: path.join(home, 'cn'),
+    COPILOT_HOME: path.join(home, 'copilot'), CLAUDE_CONFIG_DIR: path.join(home, 'claude') };
+  for (const [id, dir, file] of [
+    ['qoder', 'intl', 'settings.json'], ['qoder_cn_cli', 'cn', 'settings.json'],
+    ['qoder_ide', '.qoder', 'mcp.json'], ['qoder_cn', '.qoder-cn', 'mcp.json'],
+    ['claude_code', 'claude', '.claude.json'], ['copilot', 'copilot', 'mcp-config.json'],
+  ]) {
+    assert.equal(configureTarget(CONFIG, id, options).configPath, path.join(home, dir, file));
+  }
+});
+
+test('Copilot native setup preserves restricted tool lists and VS Code profiles are distinct', (t) => {
+  const options = createTargetOptions(t);
+  for (const platform of ['win32', 'darwin', 'linux']) {
+    options.platform = platform;
+    const local = configureTarget(CONFIG, 'vscode', options);
+    const insiders = configureTarget(CONFIG, 'vscode_insiders', options);
+    assert.equal(insiders.configPath, local.configPath.replace(path.join('Code', 'User'), path.join('Code - Insiders', 'User')));
+    assert.ok(JSON.parse(fs.readFileSync(insiders.configPath, 'utf8')).servers[insiders.serverName]);
+  }
+  const config = { ...CONFIG, projectPath: options.homePath };
+  const native = configureTarget(config, 'copilot', options);
+  assert.equal(native.configPath, path.join(options.homePath, '.copilot', 'mcp-config.json'));
+  const read = () => JSON.parse(fs.readFileSync(native.configPath, 'utf8'));
+  const content = read();
+  assert.deepEqual(content.mcpServers[native.serverName], { type: 'http', url: serverUrl(config), tools: ['*'] });
+  for (const tools of [[], ['get_editor_state']]) {
+    content.mcpServers[native.serverName].tools = tools;
+    fs.writeFileSync(native.configPath, JSON.stringify(content));
+    configureTarget(config, 'copilot', options);
+    assert.deepEqual(read(), content);
+  }
 });

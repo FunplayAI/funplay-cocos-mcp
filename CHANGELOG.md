@@ -6,6 +6,17 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-22
+
+### Added
+
+- Choose Qoder CN IDE, Qoder CN CLI, Qoder IDE or Qoder CLI / App to configure just the selected edition. The original Qoder entry keeps its settings. Project Skills stay in `.qoder/skills`.
+- Added separate setup options for WorkBuddy Code IDE 5+, TRAE CLI 2, VS Code Insiders and native GitHub Copilot. Existing CodeBuddy 4.x, TRAE IDE and VS Code local configurations remain available.
+
+### Fixed
+
+- Claude Code setup honors `CLAUDE_CONFIG_DIR`. Kimi Code detects legacy SSE entries, and Kiro recognizes HTTP entries with only a URL.
+
 ## [0.8.1] - 2026-12-22
 
 ### Added

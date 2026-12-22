@@ -21,7 +21,7 @@
 
 ---
 
-Funplay MCP for Cocos 是一个采用 MIT 协议的 Cocos Creator 扩展，它把 HTTP MCP Server 直接嵌入编辑器，让 Claude Code、Cursor、Codex、VS Code Copilot、Trae、Antigravity、Pi、Kiro、Qoder、Kimi Code、OpenCode、CodeBuddy、DeepSeek Harness（DSH）等 AI 助手可以直接检查和操作正在运行的 Cocos 项目。
+Funplay MCP for Cocos 是一个采用 MIT 协议的 Cocos Creator 扩展，它把 HTTP MCP Server 直接嵌入编辑器，让 Claude Code、Cursor、Codex、GitHub Copilot、VS Code、TRAE、Antigravity、Pi、Kiro、Qoder、Kimi Code、OpenCode、CodeBuddy、WorkBuddy Code、DeepSeek Harness（DSH）等 AI 助手可以直接检查和操作正在运行的 Cocos 项目。
 
 这个项目延续 Funplay MCP for Unity 的产品方向：默认工具面保持聚焦，提供一键客户端配置，并围绕一个高灵活度主执行工具组织工作流。
 
@@ -113,10 +113,12 @@ Funplay > MCP Server
 cocos-<project>-<hash>
 ```
 
-如果你更想手动编辑配置文件，再参考下面这些示例，并将示例中的旧名称 `funplay_cocos` 和端口 `8765` 替换为面板显示的名称和 URL。Claude Code 一键配置使用 `~/.claude.json` 中按 Git 根目录划分的项目配置，而不是下面的全局示例。详见[配置与迁移说明](docs/PROJECT_WORKFLOWS.md)。
+手动配置时，请将示例中的旧名称 `funplay_cocos` 和地址替换为面板显示的名称及完整 URL。每次只需选择实际使用的客户端和版本。详见[配置与迁移说明](docs/PROJECT_WORKFLOWS.md)。
 
 <details>
-<summary>Claude Code / Claude Desktop</summary>
+<summary>Claude Code</summary>
+
+一键配置使用 [Claude Code 的本地作用域](https://code.claude.com/docs/en/mcp)，默认写入 `~/.claude.json` 的 `projects[Git 根目录].mcpServers`。设置 [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/env-vars) 后，文件为 `$CLAUDE_CONFIG_DIR/.claude.json`。下面是手动配置时的全局示例。
 
 ```json
 {
@@ -134,6 +136,8 @@ cocos-<project>-<hash>
 <details>
 <summary>Cursor</summary>
 
+一键配置使用 [Cursor 编辑器](https://cursor.com/docs/context/mcp)的用户级 `~/.cursor/mcp.json`。
+
 ```json
 {
   "mcpServers": {
@@ -147,9 +151,28 @@ cocos-<project>-<hash>
 </details>
 
 <details>
-<summary>VS Code</summary>
+<summary>GitHub Copilot</summary>
 
-一键配置使用 VS Code 用户配置目录的 `mcp.json` 和 `servers` 格式，并保留 JSONC 注释。macOS 使用 `~/Library/Application Support/Code/User`，Windows 使用 `%APPDATA%/Code/User`，Linux 使用 `$XDG_CONFIG_HOME/Code/User`（默认 `~/.config/Code/User`），同时支持 `VSCODE_PORTABLE` / `VSCODE_APPDATA` 覆盖。“配置 + Skills”会将项目 Skills 安装至 [`.github/skills`](https://code.visualstudio.com/docs/agent-customization/agent-skills)。
+使用 [VS Code 中的原生 Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 或 [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/overview) 时选此项。写入 `~/.copilot/mcp-config.json` 或 `$COPILOT_HOME/mcp-config.json`。新条目的 `tools: ["*"]` 允许发现全部已开放工具，仍遵循客户端审批设置。已有工具清单会保留。与 VS Code 共用项目的 `.github/skills`。
+
+```json
+{
+  "mcpServers": {
+    "funplay_cocos": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>VS Code / VS Code Insiders</summary>
+
+这两项适用于编辑器管理的本地配置。[VS Code Insiders](https://code.visualstudio.com/docs/configure/profiles) 将下列路径中的 `Code` 改为 `Code - Insiders`。一键配置使用 VS Code 用户配置目录的 `mcp.json` 和 `servers` 格式，并保留 JSONC 注释。macOS 使用 `~/Library/Application Support/Code/User`，Windows 使用 `%APPDATA%/Code/User`，Linux 使用 `$XDG_CONFIG_HOME/Code/User`（默认 `~/.config/Code/User`），同时支持 `VSCODE_PORTABLE` / `VSCODE_APPDATA` 覆盖。“配置 + Skills”会将项目 Skills 安装至 [`.github/skills`](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference)。
 
 ```json
 {
@@ -165,9 +188,9 @@ cocos-<project>-<hash>
 </details>
 
 <details>
-<summary>Trae</summary>
+<summary>TRAE IDE</summary>
 
-一键配置按 [Trae 官方项目 MCP 规则](https://docs.trae.cn/ide_add-mcp-servers)写入 `<Cocos 项目>/.trae/mcp.json`。请在 Trae 中打开此 Cocos 项目目录，并在“设置 > MCP”启用“项目级 MCP”。此目标不再写入 `~/.trae/mcp.json`。“配置 + Skills”会将缺失的内置 Skill 安装至 [`.trae/skills`](https://docs.trae.cn/ide_skills)。
+一键配置按 [TRAE IDE 官方项目 MCP 规则](https://docs.trae.cn/ide_add-mcp-servers)写入 `<Cocos 项目>/.trae/mcp.json`。请在 TRAE IDE 中打开此 Cocos 项目目录，并在“设置 > MCP”启用“项目级 MCP”。此目标不再写入 `~/.trae/mcp.json`。“配置 + Skills”会将缺失的内置 Skill 安装至 [`.trae/skills`](https://docs.trae.cn/ide_skills)。
 
 ```json
 {
@@ -177,6 +200,18 @@ cocos-<project>-<hash>
     }
   }
 }
+```
+
+</details>
+
+<details>
+<summary>TRAE CLI 2</summary>
+
+CLI 使用最近 Git 仓库根目录下的 [`.trae/traecli.toml` 和 `.trae/skills`](https://docs.trae.cn/cli_personal-settings)，找不到仓库时使用 Cocos 项目目录。确认项目可信并在 CLI 中信任后，通过 [`/mcp`](https://docs.trae.cn/cli_mcp?lang=zh) 检查连接。
+
+```toml
+[mcp_servers.funplay_cocos]
+url = "http://127.0.0.1:8765/"
 ```
 
 </details>
@@ -220,13 +255,12 @@ cocos-<project>-<hash>
 <details>
 <summary>Kiro</summary>
 
-一键 MCP 配置使用 `~/.kiro/settings/mcp.json`。“配置 + Skills”同时将缺失的内置 Skill 安装至项目的 [`.kiro/skills`](https://kiro.dev/docs/skills/) 目录。
+一键配置写入 [`~/.kiro/settings/mcp.json`](https://kiro.dev/docs/mcp/configuration/)，通过 `url` 连接本机服务。“配置 + Skills”还会将缺少的内置 Skill 安装至项目的 [`.kiro/skills`](https://kiro.dev/docs/skills/)。
 
 ```json
 {
   "mcpServers": {
     "funplay_cocos": {
-      "type": "http",
       "url": "http://127.0.0.1:8765/"
     }
   }
@@ -236,29 +270,27 @@ cocos-<project>-<hash>
 </details>
 
 <details>
-<summary>Qoder</summary>
+<summary>Qoder 国际版与国内版（IDE、CLI、App）</summary>
 
-用户级配置会写入 `~/.qoder/settings.json`；设置了 `QODER_CONFIG_DIR` 环境变量时，则写入 `$QODER_CONFIG_DIR/settings.json`。
+请按实际使用的版本选择。原来的 Qoder 选项已更名为 **Qoder CLI / App**。如果之前用该选项配置过 IDE，请改选对应的 IDE 重新配置。所有版本共用项目 [`.qoder/skills`](https://docs.qoder.com/extensions/skills)，各自写入所选客户端配置的 `mcpServers`。
+
+| 面板选项 | 默认用户配置 | 新条目字段 |
+|---|---|---|
+| [Qoder IDE](https://docs.qoder.com/zh/user-guide/chat/model-context-protocol) | `~/.qoder/mcp.json` | `url` |
+| Qoder CN IDE | `~/.qoder-cn/mcp.json` | `url` |
+| [Qoder CLI](https://docs.qoder.com/zh/cli/settings-reference) / [App](https://docs.qoder.com/zh/qoder/connectors) | `~/.qoder/settings.json` | `type: "http"`, `url` |
+| [Qoder CN CLI](https://docs.qoder.cn/cli/settings-reference) | `~/.qoder-cn/settings.json` | `type: "http"`, `url` |
+
+国际版和国内版 CLI 可分别用 `QODER_CONFIG_DIR` 和 `QODERCN_CONFIG_DIR` 覆盖配置目录。IDE 路径固定。
 
 日常聊天可用 [Qoder IDE 的 Ask 模式](https://docs.qoder.com/zh/troubleshooting/mcp-common-issue)，该模式不调用 MCP 工具。需要操作 Cocos 时，可在 Agent 模式下搭配 [Lite](#lite)。[Qoder CLI](https://docs.qoder.com/zh/cli/mcp-reference) 默认开启工具懒加载，切换配置后可执行 `/mcp reload` 刷新工具列表。
-
-```json
-{
-  "mcpServers": {
-    "funplay_cocos": {
-      "type": "http",
-      "url": "http://127.0.0.1:8765/"
-    }
-  }
-}
-```
 
 </details>
 
 <details>
 <summary>Kimi Code</summary>
 
-用户级配置会写入 `~/.kimi-code/mcp.json`；设置了 `KIMI_CODE_HOME` 环境变量时，则写入 `$KIMI_CODE_HOME/mcp.json`。
+[Kimi Code](https://moonshotai.github.io/kimi-code/zh/customization/mcp.html) 使用 `~/.kimi-code/mcp.json` 或 `$KIMI_CODE_HOME/mcp.json`。仅填写 `url` 时使用 HTTP。若旧条目标有 `transport: "sse"`，请重新配置以切换到 HTTP。
 
 ```json
 {
@@ -307,17 +339,33 @@ url = "http://127.0.0.1:8765/"
 </details>
 
 <details>
-<summary>CodeBuddy（IDE 4.0+）</summary>
+<summary>CodeBuddy IDE 4.x</summary>
 
-一键配置写入 `<Cocos 项目>/.mcp.json`，使用 [CodeBuddy IDE 4.0 起支持的项目级配置](https://intl.cloud.tencent.com/zh/document/product/1256/77264)，并保留其他服务器、注释和尾逗号。请在 CodeBuddy 中直接打开此 Cocos 项目目录，必要时重载客户端，并按提示启用或批准 MCP 服务器。旧版 IDE 和独立的 CodeBuddy 编辑器插件使用不同的配置位置；此选项不会写入它们的全局设置或 CLI 全局文件。
-
-“配置 + Skills”还会按 [官方 Skills 目录规范](https://www.codebuddy.cn/docs/ide/Features/Skills)，将缺少的内置 Skills 安装到 `<Cocos 项目>/.codebuddy/skills`。已有 Skills 保持不变；需要更新时可在“项目 Skills”中预览确认。
+此选项保留 [4.x 项目级配置](https://www.codebuddy.cn/docs/ide/release-notes/release-notes)，写入 `<Cocos 项目>/.mcp.json`，保留其他服务器、注释及尾逗号。在 IDE 中打开该项目目录并按提示批准连接。项目 Skills 位于 `.codebuddy/skills`。
 
 ```json
 {
   "mcpServers": {
     "funplay_cocos": {
       "type": "http",
+      "url": "http://127.0.0.1:8765/"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>WorkBuddy Code IDE 5+</summary>
+
+[IDE 5.0 及以上版本](https://www.workbuddy.cn/docs/ide/User-guide/MCP) 使用用户级 `~/.codebuddy/mcp.json`。新条目指定 `streamableHttp`，已有仅含 `url` 的 HTTP 条目也能识别。与 4.x 共用项目 [`.codebuddy/skills`](https://www.workbuddy.cn/docs/ide/Features/Skills)。
+
+```json
+{
+  "mcpServers": {
+    "funplay_cocos": {
+      "type": "streamableHttp",
       "url": "http://127.0.0.1:8765/"
     }
   }
@@ -404,7 +452,7 @@ curl http://127.0.0.1:8765/tools
 - 面板会自动检查 GitHub Release，也支持手动检查。
 - 一键更新会下载 GitHub Release zip，校验 `SHA256SUMS.txt`，备份当前扩展目录，替换插件文件，并在 Cocos package API 支持时 reload 扩展；如果当前 Cocos 版本没有可靠 reload 能力，安装后重启 Cocos Creator 即可。Git worktree 和 symlink 安装会保留为手动 `git pull` 或手动替换包，避免覆盖开发目录。
 - “为所有项目安装”使用同一套 Release 与 SHA256 校验流程，目标是当前 Creator 版本管理的全局目录，并会请求 Creator 扫描和注册扩展。为了避免在设置窗口打开时切换扩展，它会保留正在运行的项目副本；没有项目副本时会立即启用全局副本，否则在下次打开项目时启用。
-- **项目 Skills** 按客户端管理 `funplay-cocos-mcp-workflow`、`funplay-cocos-ui-composition` 和自定义 Skills，覆盖 13 个一键配置客户端。MCP 工作流技能 v5 增加了 Lite 按需调用指引。UI 组合技能 v5 涵盖整页效果图拆分、可编辑 Prefab 搭建和逐区保真验收。版本检测、差异、备份与恢复包含托管参考文件，用户自有参考文件受保护。Codex、Antigravity 和 Pi 共用 `.agents/skills`。Codex 和 Antigravity 迁移旧路径中的内置 Skill 时会保留原文件。
+- **项目 Skills** 按客户端管理 `funplay-cocos-mcp-workflow`、`funplay-cocos-ui-composition` 和自定义 Skills，覆盖所有一键配置客户端。MCP 工作流技能 v5 增加了 Lite 按需调用指引。UI 组合技能 v5 涵盖整页效果图拆分、可编辑 Prefab 搭建和逐区保真验收。版本检测、差异、备份与恢复包含托管参考文件，用户自有参考文件受保护。Codex、Antigravity 和 Pi 共用 `.agents/skills`。Codex 和 Antigravity 迁移旧路径中的内置 Skill 时会保留原文件。
 - Streamable HTTP 响应已补齐 MCP 传输层要求，包括 `Accept`、`MCP-Protocol-Version`、JSON-RPC notification/response，以及可选 `Mcp-Session-Id` session。
 - 工具列表会包含 MCP `outputSchema` 和 `annotations`；结构化工具结果统一使用包含 `ok`、`tool`、`callId`、`summary`、`data`、`refs` 的标准 envelope。
 - `execute_javascript` 安全检查默认开启，会拦截明显高风险的文件系统和 shell 模式，例如删除/截断调用、原始写入流、路径穿越、用户/系统绝对路径和 `child_process`。这是防护栏，不是完整沙箱；确认风险后可在单次调用中显式传入 `safety_checks: false`。
@@ -417,7 +465,7 @@ curl http://127.0.0.1:8765/tools
 
 - **`execute_javascript` 主工具优先** — 一个高灵活度 JavaScript 工具就能编排场景/运行态和编辑器自动化，避免 AI 客户端被大量细碎工具干扰
 - **嵌入式 Cocos 扩展** — Cocos 侧不需要单独 Python 守护进程或外部 bridge
-- **一键客户端配置** — 在 Cocos Creator 内直接配置 Claude Code、Cursor、VS Code、Trae、Antigravity、Pi（1.0+）、Kiro、Qoder、Kimi Code、Codex、OpenCode、CodeBuddy（IDE 4.0+），或生成 DSH 配置文件及明确的 `--patch` 启动命令
+- **一键客户端配置** — 支持 Claude Code、Cursor、Codex、VS Code、VS Code Insiders、GitHub Copilot、TRAE IDE、TRAE CLI 2、Antigravity、Pi（1.0+）、Kiro、Qoder 国际版与国内版、Kimi Code、OpenCode、CodeBuddy IDE 4.x、WorkBuddy Code IDE 5+，并可生成 DSH 配置及 `--patch` 启动命令
 - **内建项目上下文** — 直接暴露项目、场景、选择、脚本诊断、日志和交互历史资源
 - **工具配置** — 默认使用 `core`，可选 `lite` 按需查找工具或 `full` 列出全部工具。支持按分类或工具名调整并保存自己的配置。
 - **可视化验证** — 截图和输入模拟让 AI 能验证 UI 与玩法改动

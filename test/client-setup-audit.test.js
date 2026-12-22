@@ -353,7 +353,7 @@ test('strict JSON clients reject duplicate keys and comments rather than droppin
 
 test('disabled and command-based registrations cannot report HTTP success or be overwritten', (t) => {
   const { config, options, target, status, write } = fixture(t);
-  for (const clientId of ['cursor', 'vscode', 'kiro', 'kimi', 'trae', 'opencode', 'qoder', 'codebuddy']) {
+  for (const clientId of ['cursor', 'vscode', 'kiro', 'kimi', 'trae', 'opencode', 'qoder', 'qoder_ide', 'qoder_cn', 'qoder_cn_cli', 'workbuddy', 'copilot', 'vscode_insiders', 'codebuddy']) {
     const current = target(clientId);
     for (const extra of [{ disabled: true }, { enabled: false }, { command: 'keep' }]) {
       const root = JSON.parse(formatTargetPreview(current));

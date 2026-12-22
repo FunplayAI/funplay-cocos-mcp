@@ -21,7 +21,7 @@ For discussion and feedback, join our QQ group: **1108522331**. Open **Funplay >
 
 ---
 
-Funplay MCP for Cocos is an MIT-licensed Cocos Creator extension that embeds an HTTP MCP server directly inside the editor. It lets AI assistants such as Claude Code, Cursor, Codex, VS Code Copilot, Trae, Antigravity, Pi, Kiro, Qoder, Kimi Code, OpenCode, CodeBuddy, and DeepSeek Harness (DSH) inspect and operate your running Cocos project.
+Funplay MCP for Cocos is an MIT-licensed Cocos Creator extension that embeds an HTTP MCP server directly inside the editor. It lets AI assistants such as Claude Code, Cursor, Codex, GitHub Copilot, VS Code, TRAE, Antigravity, Pi, Kiro, Qoder, Kimi Code, OpenCode, CodeBuddy, WorkBuddy Code, and DeepSeek Harness (DSH) inspect and operate your running Cocos project.
 
 The package follows the same product direction as Funplay MCP for Unity: keep the default tool surface focused, provide a one-click client configuration window, and make one high-flexibility execution tool the primary workflow.
 
@@ -113,10 +113,12 @@ The MCP server name written to clients is:
 cocos-<project>-<hash>
 ```
 
-If you prefer to edit config files manually, use the examples below as fallback references. Replace their legacy `funplay_cocos` name and `8765` port with the name and URL shown in your panel. One-click Claude Code configuration uses the project's Git-root scope in `~/.claude.json`, not the global example below. See [project setup and migration](docs/PROJECT_WORKFLOWS.md).
+For manual setup, replace the sample name and endpoint with the exact server name and full URL shown in the panel. Choose the entry for your client and edition. See [project setup and migration](docs/PROJECT_WORKFLOWS.md).
 
 <details>
-<summary>Claude Code / Claude Desktop</summary>
+<summary>Claude Code</summary>
+
+One-click setup uses [Claude Code local scope](https://code.claude.com/docs/en/mcp) under `projects[Git root].mcpServers` in `~/.claude.json`. Setting [`CLAUDE_CONFIG_DIR`](https://code.claude.com/docs/en/env-vars) changes the file to `$CLAUDE_CONFIG_DIR/.claude.json`. The example below shows a manual global entry.
 
 ```json
 {
@@ -134,6 +136,8 @@ If you prefer to edit config files manually, use the examples below as fallback 
 <details>
 <summary>Cursor</summary>
 
+One-click setup uses the [Cursor editor](https://cursor.com/docs/context/mcp) user file `~/.cursor/mcp.json`.
+
 ```json
 {
   "mcpServers": {
@@ -147,9 +151,28 @@ If you prefer to edit config files manually, use the examples below as fallback 
 </details>
 
 <details>
-<summary>VS Code</summary>
+<summary>GitHub Copilot</summary>
 
-One-click setup writes the user-profile `mcp.json` using VS Code's `servers` format and preserves JSONC comments. It uses `~/Library/Application Support/Code/User` on macOS, `%APPDATA%/Code/User` on Windows, and `$XDG_CONFIG_HOME/Code/User` (default `~/.config/Code/User`) on Linux, with `VSCODE_PORTABLE` / `VSCODE_APPDATA` overrides. **Configure + Skills** installs project Skills in [`.github/skills`](https://code.visualstudio.com/docs/agent-customization/agent-skills).
+For [native Copilot in VS Code](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) or [Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/overview), choose this entry. It writes `~/.copilot/mcp-config.json` or `$COPILOT_HOME/mcp-config.json`. New entries use `tools: ["*"]` to discover all exposed tools. Existing tool lists and client approval controls are preserved. Project Skills share `.github/skills` with VS Code.
+
+```json
+{
+  "mcpServers": {
+    "funplay_cocos": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/",
+      "tools": ["*"]
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>VS Code / VS Code Insiders</summary>
+
+Choose these entries for editor-managed local configuration. [VS Code Insiders](https://code.visualstudio.com/docs/configure/profiles) uses `Code - Insiders` in place of `Code` in the paths below. One-click setup writes the user-profile `mcp.json` using VS Code's `servers` format and preserves JSONC comments. It uses `~/Library/Application Support/Code/User` on macOS, `%APPDATA%/Code/User` on Windows, and `$XDG_CONFIG_HOME/Code/User` (default `~/.config/Code/User`) on Linux, with `VSCODE_PORTABLE` / `VSCODE_APPDATA` overrides. **Configure + Skills** installs project Skills in [`.github/skills`](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference).
 
 ```json
 {
@@ -165,9 +188,9 @@ One-click setup writes the user-profile `mcp.json` using VS Code's `servers` for
 </details>
 
 <details>
-<summary>Trae</summary>
+<summary>TRAE IDE</summary>
 
-One-click setup writes `<Cocos project>/.trae/mcp.json`, following [Trae's project MCP configuration](https://docs.trae.cn/ide_add-mcp-servers). Open this Cocos folder in Trae and enable **Project MCP** in **Settings > MCP**. This target no longer writes `~/.trae/mcp.json`. **Configure + Skills** installs missing built-ins into [`.trae/skills`](https://docs.trae.cn/ide_skills).
+One-click setup writes `<Cocos project>/.trae/mcp.json`, following [TRAE IDE project MCP configuration](https://docs.trae.cn/ide_add-mcp-servers). Open this Cocos folder in TRAE IDE and enable **Project MCP** in **Settings > MCP**. This target no longer writes `~/.trae/mcp.json`. **Configure + Skills** installs missing built-ins into [`.trae/skills`](https://docs.trae.cn/ide_skills).
 
 ```json
 {
@@ -177,6 +200,18 @@ One-click setup writes `<Cocos project>/.trae/mcp.json`, following [Trae's proje
     }
   }
 }
+```
+
+</details>
+
+<details>
+<summary>TRAE CLI 2</summary>
+
+The CLI uses [`.trae/traecli.toml` and `.trae/skills`](https://docs.trae.cn/cli_personal-settings) under the nearest Git root, falling back to the Cocos project directory. Review and trust the project in the CLI before checking the connection with [`/mcp`](https://docs.trae.cn/cli_mcp?lang=zh).
+
+```toml
+[mcp_servers.funplay_cocos]
+url = "http://127.0.0.1:8765/"
 ```
 
 </details>
@@ -220,13 +255,12 @@ Start `pi` from the Cocos project directory and trust the project when prompted.
 <details>
 <summary>Kiro</summary>
 
-One-click MCP setup uses `~/.kiro/settings/mcp.json`. **Configure + Skills** also installs missing built-ins in the project's [`.kiro/skills`](https://kiro.dev/docs/skills/) directory.
+One-click setup uses a local HTTP URL in [`~/.kiro/settings/mcp.json`](https://kiro.dev/docs/mcp/configuration/). **Configure + Skills** also installs missing built-ins in the project’s [`.kiro/skills`](https://kiro.dev/docs/skills/) directory.
 
 ```json
 {
   "mcpServers": {
     "funplay_cocos": {
-      "type": "http",
       "url": "http://127.0.0.1:8765/"
     }
   }
@@ -236,29 +270,27 @@ One-click MCP setup uses `~/.kiro/settings/mcp.json`. **Configure + Skills** als
 </details>
 
 <details>
-<summary>Qoder</summary>
+<summary>Qoder (international and CN editions)</summary>
 
-The user-level configuration is written to `~/.qoder/settings.json`, or to `$QODER_CONFIG_DIR/settings.json` when that environment variable is set.
+The original Qoder entry is now **Qoder CLI / App**. If you previously used that entry for the IDE, run setup again with the matching IDE selected. All editions share the project’s [`.qoder/skills`](https://docs.qoder.com/extensions/skills) and write `mcpServers` only in the selected client’s file.
+
+| Panel entry | Default user file | New entry fields |
+|---|---|---|
+| [Qoder IDE](https://docs.qoder.com/user-guide/chat/model-context-protocol) | `~/.qoder/mcp.json` | `url` |
+| Qoder CN IDE | `~/.qoder-cn/mcp.json` | `url` |
+| [Qoder CLI](https://docs.qoder.com/cli/settings-reference) / [App](https://docs.qoder.com/qoder/connectors) | `~/.qoder/settings.json` | `type: "http"`, `url` |
+| [Qoder CN CLI](https://docs.qoder.cn/cli/settings-reference) | `~/.qoder-cn/settings.json` | `type: "http"`, `url` |
+
+The international and CN CLIs use `QODER_CONFIG_DIR` and `QODERCN_CONFIG_DIR` respectively when set. IDE paths stay fixed.
 
 For ordinary chat, [Qoder IDE Ask mode](https://docs.qoder.com/troubleshooting/mcp-common-issue) does not call MCP tools. For Cocos work, try [Lite](#lite) in Agent mode. [Qoder CLI](https://docs.qoder.com/cli/mcp-reference) enables lazy tool loading by default. Run `/mcp reload` after changing profiles.
-
-```json
-{
-  "mcpServers": {
-    "funplay_cocos": {
-      "type": "http",
-      "url": "http://127.0.0.1:8765/"
-    }
-  }
-}
-```
 
 </details>
 
 <details>
 <summary>Kimi Code</summary>
 
-The user-level configuration is written to `~/.kimi-code/mcp.json`, or to `$KIMI_CODE_HOME/mcp.json` when that environment variable is set.
+[Kimi Code](https://moonshotai.github.io/kimi-code/en/customization/mcp.html) uses `~/.kimi-code/mcp.json` or `$KIMI_CODE_HOME/mcp.json`. A URL alone selects HTTP. If a legacy entry specifies `transport: "sse"`, reconfigure it to switch to HTTP.
 
 ```json
 {
@@ -307,17 +339,33 @@ Existing [OpenCode V2](https://opencode.ai/docs/mcp-servers) `mcp.servers` confi
 </details>
 
 <details>
-<summary>CodeBuddy (IDE 4.0+)</summary>
+<summary>CodeBuddy IDE 4.x</summary>
 
-One-click setup writes `<Cocos project>/.mcp.json`, the project configuration supported by [CodeBuddy IDE 4.0+](https://intl.cloud.tencent.com/zh/document/product/1256/77264). It preserves other servers, comments, and trailing commas. Open this Cocos project folder as the CodeBuddy workspace, reload the client if necessary, and enable/approve the MCP server when prompted. Older IDE versions and the standalone CodeBuddy editor extension have different configuration locations; this target does not write their global settings or the CLI's global files.
-
-**Configure + Skills** also installs missing built-in Skills into `<Cocos project>/.codebuddy/skills`, following the [official Skills directory](https://www.codebuddy.cn/docs/ide/Features/Skills). Existing Skills are kept; review updates in **Project Skills**.
+This option keeps the [4.x project configuration](https://www.codebuddy.cn/docs/ide/release-notes/release-notes) in `<Cocos project>/.mcp.json`, preserving other servers, comments and trailing commas. Open that project directory in the IDE and approve the connection when prompted. Project Skills use `.codebuddy/skills`.
 
 ```json
 {
   "mcpServers": {
     "funplay_cocos": {
       "type": "http",
+      "url": "http://127.0.0.1:8765/"
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary>WorkBuddy Code IDE 5+</summary>
+
+[IDE 5.0 and later](https://www.workbuddy.cn/docs/ide/User-guide/MCP) use the user file `~/.codebuddy/mcp.json`. New entries specify `streamableHttp`. Existing URL-only HTTP entries are also recognized. The IDE shares the project’s [`.codebuddy/skills`](https://www.workbuddy.cn/docs/ide/Features/Skills) with 4.x.
+
+```json
+{
+  "mcpServers": {
+    "funplay_cocos": {
+      "type": "streamableHttp",
       "url": "http://127.0.0.1:8765/"
     }
   }
@@ -404,7 +452,7 @@ Try a higher-level prompt in your AI client:
 - The panel checks GitHub releases automatically and also supports manual checks.
 - One-click update downloads the GitHub Release zip, verifies `SHA256SUMS.txt`, backs up the current extension, replaces the package files, and reloads the extension when the Cocos package API supports it. If reload is unavailable, restart Cocos Creator after installation. Git worktree and symlink installs are intentionally left to manual `git pull` or package replacement.
 - **Install for All Projects** uses the same release and SHA256 verification flow, targets the active Creator version's managed global directory, then asks Creator to scan and register the package. It preserves an active project copy instead of switching packages underneath an open settings window; the global copy is enabled immediately when no project copy is active, or on the next project open otherwise.
-- **Project Skills** manages the built-in `funplay-cocos-mcp-workflow` and `funplay-cocos-ui-composition` skills plus custom skills for all 13 one-click clients. Workflow v5 covers on-demand calls in Lite. The UI composition skill is v5 and covers splitting full-page designs into editable prefabs and checking fidelity by region. Version checks, diffs, backups, and restore include managed references, and user-owned reference files are protected. Codex, Antigravity, and Pi share `.agents/skills`. Codex and Antigravity can migrate their legacy built-ins while retaining the original files.
+- **Project Skills** manages the built-in `funplay-cocos-mcp-workflow` and `funplay-cocos-ui-composition` skills plus custom skills for all one-click clients. Workflow v5 covers on-demand calls in Lite. The UI composition skill is v5 and covers splitting full-page designs into editable prefabs and checking fidelity by region. Version checks, diffs, backups, and restore include managed references, and user-owned reference files are protected. Codex, Antigravity, and Pi share `.agents/skills`. Codex and Antigravity can migrate their legacy built-ins while retaining the original files.
 - Streamable HTTP responses follow the MCP transport requirements for `Accept`, `MCP-Protocol-Version`, JSON-RPC notifications/responses, and optional `Mcp-Session-Id` sessions.
 - Tool listings include MCP `outputSchema` and `annotations`; structured tool results use a standard envelope with `ok`, `tool`, `callId`, `summary`, `data`, and follow-up `refs`.
 - `execute_javascript` safety checks are enabled by default. They block obvious risky filesystem and shell patterns such as delete/truncate calls, raw writable streams, path traversal, user/system absolute paths, and `child_process`. This is a guardrail, not a full sandbox; a call can explicitly pass `safety_checks: false` when you have reviewed the risk.
@@ -417,7 +465,7 @@ Try a higher-level prompt in your AI client:
 
 - **`execute_javascript` First** — One high-flexibility JavaScript tool can orchestrate scene/runtime work and editor-side automation without flooding AI clients with too many narrow tool calls
 - **Embedded Cocos Extension** — No separate Python daemon or external bridge process is required for the Cocos-side plugin
-- **One-Click Client Configuration** — Configure Claude Code, Cursor, VS Code, Trae, Antigravity, Pi (1.0+), Kiro, Qoder, Kimi Code, Codex, OpenCode, and CodeBuddy (IDE 4.0+), or generate a DSH overlay with an explicit `--patch` launch command
+- **One-Click Client Configuration** — Configure Claude Code, Cursor, Codex, VS Code, VS Code Insiders, GitHub Copilot, TRAE IDE, TRAE CLI 2, Antigravity, Pi (1.0+), Kiro, Qoder (international and CN), Kimi Code, OpenCode, CodeBuddy IDE 4.x, or WorkBuddy Code IDE 5+. Generate a DSH overlay with an explicit `--patch` launch command.
 - **Project Context Built In** — Exposes live project, scene, selection, script diagnostics, logs, and interaction-history resources
 - **Tool profiles** — Start with `core`, discover tools on demand with `lite`, or list all tools with `full`. Save your own selection by category or tool.
 - **Visual Validation** — Scene/editor/preview screenshots and input simulation help AI verify UI and gameplay changes
