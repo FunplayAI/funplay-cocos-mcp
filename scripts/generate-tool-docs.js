@@ -41,6 +41,7 @@ function buildToolModel() {
 
   return {
     coreCount: coreNames.size,
+    liteTools: createRegistry('lite').listTools().map(tool => tool.name),
     fullCount: fullNames.size,
     catalog,
   };
@@ -66,7 +67,16 @@ function buildMarkdown(model) {
     '| Profile | Tool Count | Purpose |',
     '|---|---:|---|',
     `| \`core\` | ${model.coreCount} | Focused default surface for common editor automation. |`,
+    `| \`lite\` | ${model.liteTools.length} | Discover enabled tools on demand. Uses the same access rules as core. |`,
     `| \`full\` | ${model.fullCount} | All built-in tools, including destructive and low-level helpers. |`,
+    '',
+    '## Lite Mode',
+    '',
+    `Default entry points are ${model.liteTools.map(name => '\`' + name + '\`').join(', ')}. Disabling \`get_editor_state\` also removes its entry point.`,
+    '',
+    'Use `search_tools` with `{"query":"get_scene_info"}` to read the input schema, then pass `{"name":"get_scene_info","arguments":{}}` to `call_tool`. Keyword search returns up to three matches by default (limit 1–5). Use `argumentsJson` instead of `arguments` if your client requires a JSON string.',
+    '',
+    'Review the target and inputs when approving `call_tool`. It can run enabled scripts and make changes. Put any `expected_context` on the outer call. Reconnect after changing profiles.',
     '',
     '## Core Tools',
     '',

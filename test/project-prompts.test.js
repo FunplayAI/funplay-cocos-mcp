@@ -21,6 +21,24 @@ function fixture(t) {
 
 const definition = '---\nname: inspect_prefab\ndescription: Inspect a prefab\narguments: prefab_path(required), focus\n---\nInspect {prefab_path}. Focus: {focus}. Preserve {undeclared}.\n';
 
+test('only built-in prompts in Lite route tool calls through discovery', (t) => {
+  const { root, directory, provider } = fixture(t);
+  fs.writeFileSync(path.join(directory, 'inspect.md'), definition);
+  const config = { toolProfile: 'lite' };
+  const lite = new PromptProvider(() => ({ projectName: 'Test', projectPath: root, config }));
+  const args = { prefab_path: 'assets/UI.prefab' };
+  assert.deepEqual(lite.getPrompt('inspect_prefab', args), provider.getPrompt('inspect_prefab', args));
+  for (const { name, description } of lite.listPrompts()) {
+    if (name === 'inspect_prefab') continue;
+    assert.match(description, /search_tools.*call_tool/);
+    assert.match(lite.getPrompt(name).messages[0].content.text, /search_tools.*call_tool/);
+  }
+  assert.match(lite.getPrompt('scene_validation').messages[0].content.text, /read-only/);
+  config.toolProfile = 'core';
+  assert.deepEqual(lite.listPrompts(), provider.listPrompts());
+  assert.doesNotMatch(lite.getPrompt('scene_validation').messages[0].content.text, /call_tool/);
+});
+
 test('project prompts parse CRLF/BOM and interpolate once without evaluating code', (t) => {
   const { directory, provider } = fixture(t);
   fs.writeFileSync(path.join(directory, 'inspect.md'), '\uFEFF' + definition.replace(/\n/g, '\r\n'));

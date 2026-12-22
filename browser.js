@@ -4,7 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const crypto = require('crypto');
-const { serverUrl, projectContext } = require('./lib/project-context');
+const { serverUrl, projectContext, withContextSchema } = require('./lib/project-context');
 const manifest = require('./package.json');
 const { getServerName, formatTargetPreview, buildTargets, configureTarget, getTargetStatuses } = require('./lib/client-config');
 const { readOptionalText, writeTextIfUnchanged } = require('./lib/atomic-file');
@@ -17,6 +17,7 @@ const {
   getCocosVersion,
   hasRuntimeConfigChanges,
   normalizeHost,
+  normalizeProfile,
 } = require('./lib/config');
 const { McpServer } = require('./lib/server');
 const { createToolRegistry } = require('./lib/tool-registry');
@@ -49,6 +50,15 @@ const LOG_PREFIX = '[Funplay Cocos MCP]';
 const REPOSITORY_URL = 'https://github.com/FunplayAI/funplay-cocos-mcp';
 const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+
+function estimateToolDefinitionTokens(tools) {
+  // Approximate the model's function declarations, excluding MCP-only output schemas and annotations.
+  const definitions = tools.map(withContextSchema).map(({ name, description, inputSchema }) => ({
+    type: 'function',
+    function: { name, description, parameters: inputSchema },
+  }));
+  return Math.round(JSON.stringify(definitions).length / 5);
+}
 
 class ExtensionService {
   constructor() {
@@ -352,6 +362,7 @@ class ExtensionService {
     return {
       status,
       tools,
+      estimatedToolTokens: estimateToolDefinitionTokens(tools),
       toolCatalog,
       resources,
       prompts,
@@ -707,7 +718,13 @@ class ExtensionService {
       getStatus: () => this.getStatus(),
       listTools: () => this.toolRegistry.listTools(),
       readResource: async (uri) => await this.resourceProvider.readResource(uri),
-      callTool: async (name, toolArgs) => await this.toolRegistry.callTool(name, toolArgs || {}),
+      callTool: async (name, toolArgs) => {
+        // Existing scripts may still address tools by name. Route them through Lite's regular checks.
+        if (this.config.toolProfile === 'lite' && !['call_tool', 'search_tools', 'get_editor_state'].includes(name)) {
+          return this.toolRegistry.callTool('call_tool', { name, arguments: toolArgs || {} });
+        }
+        return this.toolRegistry.callTool(name, toolArgs || {});
+      },
       listClientTargets: () => {
         const effective = this.getEffectiveServerConnection();
         return getTargetStatuses({
@@ -876,7 +893,7 @@ class ExtensionService {
     const normalizeCategories = (value, fallback) => normalizeList(value, fallback)
       .map((item) => item.toLowerCase());
     const nextProfile = partialConfig && partialConfig.toolProfile
-      ? (partialConfig.toolProfile === 'full' || partialConfig.toolProfile === 'custom' ? partialConfig.toolProfile : 'core')
+      ? normalizeProfile(partialConfig.toolProfile)
       : this.config.toolProfile;
     const nextConfig = {
       ...storedConfig,

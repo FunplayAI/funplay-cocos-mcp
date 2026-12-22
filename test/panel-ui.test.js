@@ -79,6 +79,64 @@ test('only the dashboard retains Recent Activity; Output and the standalone log 
   }
 });
 
+for (const mode of ['dashboard', 'tool-exposure']) {
+  test(`${mode} shows Lite entries separately from available tools and estimates model context`, (t) => {
+    const { panel, definition } = fixture(t, mode);
+    assert.match(definition.template, /<option value="lite">lite<\/option>/);
+    panel.$.toolSummary = element();
+    panel.state = {
+      config: { toolProfile: 'lite' }, estimatedToolTokens: 390,
+      tools: ['get_editor_state', 'search_tools', 'call_tool'].map(name => ({ name })),
+      toolCatalog: Array.from({ length: 109 }, (_, i) => ({ enabled: i < 42 })),
+    };
+    const summary = () => {
+      panel.renderToolSummary();
+      return panel.$.toolSummary.textContent;
+    };
+    assert.match(summary(), /3 个入口.*42\/109.*粗估 390 tokens.*模型/);
+    assert.match(summary(), /重连.*search_tools.*call_tool.*授权/);
+    panel.state.tools.shift();
+    panel.state.toolCatalog[0].enabled = false;
+    panel.language = 'en';
+    assert.match(summary(), /2 client entries.*41\/109.*390 tokens.*model/);
+    assert.match(summary(), /Reconnect.*approvals.*call_tool/);
+    panel.state.config.toolProfile = 'core';
+    assert.doesNotMatch(summary(), /call_tool|entries/);
+  });
+}
+
+test('switching to Lite, editing tools and applying a named preset preserve exclusions', async (t) => {
+  const { panel } = fixture(t, 'tool-exposure');
+  panel.state = { config: { toolProfile: 'core' } };
+  Object.assign(panel.$, {
+    profileSelect: { value: 'core' }, toolProfileNameInput: { value: 'Compact' }, savedToolProfileSelect: { value: 'Compact' },
+    enabledCategoriesInput: { value: '' }, disabledCategoriesInput: { value: 'input' },
+    enabledToolsInput: { value: '' }, disabledToolsInput: { value: 'get_editor_state' },
+  });
+  panel.renderState = () => {};
+  global.Editor.Message = { request: async (pkg, message, config) => {
+    assert.equal(message, 'save-config');
+    return { config };
+  } };
+  panel.$.profileSelect.value = 'lite';
+  await panel.persistConfig();
+  await panel.setToolExposure('write_file', true);
+  await panel.setCategoryExposure('assets', 'enable');
+  await panel.saveCurrentToolProfile();
+  const [profile] = panel.state.config.savedToolProfiles;
+  assert.equal(profile.toolProfile, 'lite');
+  assert.deepEqual(profile.disabledTools, ['get_editor_state']);
+  assert.deepEqual(profile.disabledToolCategories, ['input']);
+  panel.$.profileSelect.value = 'full';
+  await panel.useDefaultToolList();
+  await panel.applySavedToolProfile();
+  assert.equal(panel.state.config.toolProfile, 'lite');
+  assert.deepEqual(panel.state.config.disabledTools, ['get_editor_state']);
+  assert.deepEqual(panel.state.config.disabledToolCategories, ['input']);
+  assert.deepEqual(panel.state.config.enabledTools, ['write_file']);
+  assert.deepEqual(panel.state.config.enabledToolCategories, ['assets']);
+});
+
 test('Recent Activity renders result cards safely without runtime logs', (t) => {
   const { panel } = fixture(t);
   const previousDocument = global.document;

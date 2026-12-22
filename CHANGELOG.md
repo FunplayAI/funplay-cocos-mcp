@@ -6,6 +6,14 @@ This project follows a simple changelog format inspired by [Keep a Changelog](ht
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-22
+
+### Added
+
+- Lite mode reduces the default tool list from 42 definitions to three entry points. Choose `lite` under **Funplay → Tool Exposure** and reconnect your MCP client. Core remains the default, and existing projects keep their settings.
+- Use `search_tools` to find enabled tools by name or keywords, then `call_tool` to run one. Lite follows Core's tool and category rules. Review the target and arguments before approving a call because it can run scripts or change the project.
+- The MCP Server and Tool Exposure panels estimate the token cost of visible tool definitions. The workflow Skill v5 and built-in prompts include Lite instructions.
+
 ## [0.8.0] - 2026-12-15
 
 ### Fixed

@@ -64,3 +64,16 @@ test('tool profiles import, export, and delete', () => {
   const remaining = deleteToolProfile(imported, 'Debug');
   assert.deepEqual(remaining.map((profile) => profile.name), ['Core QA']);
 });
+
+test('named Lite profiles keep tool and category rules through export, import and apply', () => {
+  const rules = {
+    toolProfile: 'lite',
+    enabledTools: ['write_file'], disabledTools: ['get_editor_state'],
+    enabledToolCategories: ['assets'], disabledToolCategories: ['input'],
+  };
+  const saved = createToolProfileSnapshot(rules, 'Compact');
+  const [restored] = importToolProfiles([], JSON.stringify(exportToolProfiles([saved])));
+  assert.deepEqual(applyToolProfile({ toolProfile: 'full' }, restored), {
+    ...rules, activeToolProfileName: 'Compact',
+  });
+});

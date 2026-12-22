@@ -240,6 +240,8 @@ cocos-<project>-<hash>
 
 用户级配置会写入 `~/.qoder/settings.json`；设置了 `QODER_CONFIG_DIR` 环境变量时，则写入 `$QODER_CONFIG_DIR/settings.json`。
 
+日常聊天可用 [Qoder IDE 的 Ask 模式](https://docs.qoder.com/zh/troubleshooting/mcp-common-issue)，该模式不调用 MCP 工具。需要操作 Cocos 时，可在 Agent 模式下搭配 [Lite](#lite)。[Qoder CLI](https://docs.qoder.com/zh/cli/mcp-reference) 默认开启工具懒加载，切换配置后可执行 `/mcp reload` 刷新工具列表。
+
 ```json
 {
   "mcpServers": {
@@ -398,11 +400,11 @@ curl http://127.0.0.1:8765/tools
 - 新项目使用稳定的项目独立端口；MCP Server 面板会显示实际地址，也支持固定端口。
 - 如果配置端口被占用，服务会先通过项目身份识别同项目已有 listener；无法确认同项目时才会自动回退到下一个可用端口，面板与一键客户端配置会使用实际运行端口。
 - `GET /health` 和 `GET /tools` 是只读调试端点，方便不用 MCP 客户端也能快速检查本地服务。
-- 默认 `core` profile 暴露 42 个工具，切到 `full` 可使用全部 109 个工具，也可以用 `custom` 按分类或工具名增删。
+- 默认 `core` 开放 42 个工具。需要精简工具列表时可选 [Lite](#lite)，需要全部 109 个工具时可选 `full`，也可以用 `custom` 按分类或工具名增删。
 - 面板会自动检查 GitHub Release，也支持手动检查。
 - 一键更新会下载 GitHub Release zip，校验 `SHA256SUMS.txt`，备份当前扩展目录，替换插件文件，并在 Cocos package API 支持时 reload 扩展；如果当前 Cocos 版本没有可靠 reload 能力，安装后重启 Cocos Creator 即可。Git worktree 和 symlink 安装会保留为手动 `git pull` 或手动替换包，避免覆盖开发目录。
 - “为所有项目安装”使用同一套 Release 与 SHA256 校验流程，目标是当前 Creator 版本管理的全局目录，并会请求 Creator 扫描和注册扩展。为了避免在设置窗口打开时切换扩展，它会保留正在运行的项目副本；没有项目副本时会立即启用全局副本，否则在下次打开项目时启用。
-- **项目 Skills** 按客户端管理 `funplay-cocos-mcp-workflow`、`funplay-cocos-ui-composition` 和自定义 Skills，覆盖 13 个一键配置客户端。MCP 工作流技能为 v4，UI 组合技能为 v5，涵盖整页效果图拆分、可编辑 Prefab 搭建和逐区保真验收。版本检测、差异、备份与恢复包含托管参考文件，用户自有参考文件受保护。Codex、Antigravity 和 Pi 共用 `.agents/skills`。Codex 和 Antigravity 迁移旧路径中的内置 Skill 时会保留原文件。
+- **项目 Skills** 按客户端管理 `funplay-cocos-mcp-workflow`、`funplay-cocos-ui-composition` 和自定义 Skills，覆盖 13 个一键配置客户端。MCP 工作流技能 v5 增加了 Lite 按需调用指引。UI 组合技能 v5 涵盖整页效果图拆分、可编辑 Prefab 搭建和逐区保真验收。版本检测、差异、备份与恢复包含托管参考文件，用户自有参考文件受保护。Codex、Antigravity 和 Pi 共用 `.agents/skills`。Codex 和 Antigravity 迁移旧路径中的内置 Skill 时会保留原文件。
 - Streamable HTTP 响应已补齐 MCP 传输层要求，包括 `Accept`、`MCP-Protocol-Version`、JSON-RPC notification/response，以及可选 `Mcp-Session-Id` session。
 - 工具列表会包含 MCP `outputSchema` 和 `annotations`；结构化工具结果统一使用包含 `ok`、`tool`、`callId`、`summary`、`data`、`refs` 的标准 envelope。
 - `execute_javascript` 安全检查默认开启，会拦截明显高风险的文件系统和 shell 模式，例如删除/截断调用、原始写入流、路径穿越、用户/系统绝对路径和 `child_process`。这是防护栏，不是完整沙箱；确认风险后可在单次调用中显式传入 `safety_checks: false`。
@@ -417,7 +419,7 @@ curl http://127.0.0.1:8765/tools
 - **嵌入式 Cocos 扩展** — Cocos 侧不需要单独 Python 守护进程或外部 bridge
 - **一键客户端配置** — 在 Cocos Creator 内直接配置 Claude Code、Cursor、VS Code、Trae、Antigravity、Pi（1.0+）、Kiro、Qoder、Kimi Code、Codex、OpenCode、CodeBuddy（IDE 4.0+），或生成 DSH 配置文件及明确的 `--patch` 启动命令
 - **内建项目上下文** — 直接暴露项目、场景、选择、脚本诊断、日志和交互历史资源
-- **默认聚焦，必要时全量** — `core` 降低工具列表噪音，需要时切到 `full` 暴露全部工具；`custom` 与保存的 profile 可按分类或工具名调整并恢复
+- **工具配置** — 默认使用 `core`，可选 `lite` 按需查找工具或 `full` 列出全部工具。支持按分类或工具名调整并保存自己的配置。
 - **可视化验证** — 截图和输入模拟让 AI 能验证 UI 与玩法改动
 
 ## 核心特性
@@ -447,7 +449,7 @@ Funplay MCP for Cocos 延续 Funplay MCP for Unity 的设计原则，并针对 C
 
 当前包提供四层能力：
 
-- **Tools** — `core` 下 42 个工具，`full` 下 109 个工具，并支持 `custom` include/exclude 规则和命名工具 profile
+- **Tools** — `core` 下 42 个工具，[Lite](#lite) 下 3 个入口，`full` 下 109 个工具，支持 `custom` 包含和排除规则及命名配置
 - **Primary execution** — `execute_javascript` 用于场景/运行态和编辑器/browser 自动化
 - **Prompts** — `fix_script_errors`、`create_playable_prototype`、`scene_validation`、`auto_wire_scene`，以及从 `mcp-prompts/*.md` 读取的带参数项目工作流。详见[项目隔离、Skills 与工作流配置](docs/PROJECT_WORKFLOWS.md)。
 - **Resources** — 项目上下文、场景摘要、当前选择、脚本诊断、资产选择、日志和 MCP 交互历史
@@ -455,6 +457,18 @@ Funplay MCP for Cocos 延续 Funplay MCP for Unity 的设计原则，并针对 C
 自动生成的工具参考文档见 [docs/TOOLS.md](./docs/TOOLS.md)，里面包含工具分类、profile 和读写/变更提示。
 
 当前默认 `core` 工具集包含 `execute_javascript`、`execute_scene_script`、`execute_editor_script`、`get_editor_state`、`get_tool_catalog`、`check_for_updates`、`get_selection`、`list_project_instructions`、`read_project_instruction`、`set_selection`、`get_project_info`、`get_build_config`、`build_project`、`get_build_status`、`save_build_config`、`get_preview_mode`、`create_scene`、`get_scene_info`、`get_hierarchy`、`list_scenes`、`open_scene`、`inspect_prefab`、`validate_prefab_references`、`inspect_prefab_instance`、`list_assets`、`inspect_asset`、`inspect_asset_dependencies`、`validate_asset_dependencies`、`open_asset`、`select_asset`、`run_script_diagnostics`、`get_recent_logs`、`search_project_logs`、`clear_logs`、`validate_scene`、`get_performance_snapshot`、`get_script_diagnostic_context`、`get_runtime_state`、`capture_editor_screenshot`、`capture_scene_screenshot`、`capture_preview_screenshot` 和 `list_editor_windows`。
+
+### Lite
+
+本地模型的上下文有限时，可在 **Funplay → 工具开放范围** 选择 `lite`，然后重连 MCP 客户端或新建会话。此设置对连接该项目的所有客户端生效。也可以配置 `"toolProfile": "lite"` 或 `COCOS_MCP_PROFILE=lite`。默认仍为 `core`。
+
+Lite 默认只在 `tools/list` 中列出 3 个入口。按面板粗估，工具定义约占 400 tokens，Core 约占 6,100 tokens。实际用量取决于客户端、模型和搜索结果。
+
+1. 用 `get_editor_state` 查看编辑器概况。禁用该工具后，列表会移除这个入口。
+2. 调用 `search_tools`，传入 `{"query":"get_scene_info"}` 查看该工具的参数定义。也可以用中英文关键词搜索，`limit` 可选 1–5，默认返回最多 3 条。
+3. 调用 `call_tool`，传入 `{"name":"get_scene_info","arguments":{}}` 查看当前场景。若客户端无法传递嵌套对象，可将参数对象编码为 JSON 字符串，用 `argumentsJson` 替代 `arguments`。
+
+Lite 只能查找和调用已启用的工具。可用范围从 Core 开始，沿用分类和单项设置，禁用规则优先。需要额外工具时，在「工具开放范围」中勾选即可。**批准 `call_tool` 前请核对目标工具和参数**，统一放行可能同时允许写入和执行脚本。使用旧版地址写入时，请将核对过的 `expected_context` 放在与 `name` 同级的外层。
 
 ### Creator 自动构建
 
@@ -593,7 +607,7 @@ Editor 上下文脚本可以访问 `Editor`、`fs`、`path`、`os`、`require`�
 `COCOS_MCP_HOST` 环境变量优先于项目文件；设置了该变量时，需修改环境变量并重启 Creator。
 网络/通配地址可能开放未认证的编辑器访问，请仅在可信网络使用，并在修改地址后重新配置 MCP 客户端。
 
-`toolProfile: "custom"` 会从 `core` 集合开始，再加入 `enabledToolCategories` / `enabledTools`，并移除 `disabledToolCategories` / `disabledTools`。面板可以把这些暴露设置保存为命名 `savedToolProfiles`，方便恢复或分享。`enableSessions` 默认关闭，因为常规编辑器自动化不需要跨请求客户端状态。
+`"toolProfile": "custom"` 和 `"toolProfile": "lite"` 都从 `core` 集合开始，再加入 `enabledToolCategories` / `enabledTools`，并移除 `disabledToolCategories` / `disabledTools`。面板可以把这些暴露设置保存为命名 `savedToolProfiles`，方便恢复或分享。`enableSessions` 默认关闭，因为常规编辑器自动化不需要跨请求客户端状态。
 
 `enableConsoleLogging` 默认开启。在 **MCP 设置 > 控制台日志 > 打印 MCP 日志** 取消勾选，即可停止扩展及 HTTP 服务向 Cocos 控制台打印 MCP 信息、警告和错误。设置立即生效并按项目保存，不会重启 MCP、清空历史、静音项目脚本日志或影响 stdio 协议输出。
 

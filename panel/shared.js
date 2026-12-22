@@ -3,6 +3,7 @@
 const EN = require('../i18n/en');
 const ZH = require('../i18n/zh');
 const { detectEditorLanguage, resolveLanguage, translate } = require('../lib/i18n');
+const { normalizeSavedToolProfiles, normalizeToolProfile } = require('../lib/tool-profiles');
 const { localizeToolDescription } = require('./tool-description-i18n');
 
 const PKG = 'funplay-cocos-mcp';
@@ -88,6 +89,7 @@ function dashboardTemplate() {
             <div class="field-actions">
               <ui-select id="profileSelect">
                 <option value="core">core</option>
+                <option value="lite">lite</option>
                 <option value="full">full</option>
                 <option value="custom">custom</option>
               </ui-select>
@@ -146,6 +148,7 @@ function toolExposureTemplate() {
         <label class="form-row"><span data-i18n="dashboard.tool_exposure">Tool Exposure</span>
           <ui-select id="profileSelect">
             <option value="core">core</option>
+            <option value="lite">lite</option>
             <option value="full">full</option>
             <option value="custom">custom</option>
           </ui-select>
@@ -446,6 +449,7 @@ const STYLE = `
   .plain-header .titlebar { margin-bottom: 8px; }
   .plain-header h1 { font-size: 21px; }
   .hint-line { font-size: 12px; line-height: 1.5; }
+  #toolSummary { white-space: pre-line; overflow-wrap: anywhere; }
   .plain-header .hint-line { max-width: 65ch; }
   .mcp-root ui-button { min-height: 28px; padding: 0 10px; flex-shrink: 0; }
   .mcp-root ui-button[disabled] { opacity: 0.45; }
@@ -1726,80 +1730,32 @@ function createMethods(mode) {
       if (!this.$.toolSummary) {
         return;
       }
-      const catalog = (this.state && this.state.toolCatalog) || [];
-      const enabled = catalog.filter((tool) => tool.enabled);
-      const config = this.state && this.state.config ? this.state.config : {};
-      const status = this.state && this.state.status ? this.state.status : {};
+      const { config = {}, status = {}, tools = [], toolCatalog = [], estimatedToolTokens } = this.state || {};
       const profile = config.toolProfile || status.toolProfile || 'core';
-      const profileLabel = this.t(`tools.profile_${profile}`);
-      const savedName = config.activeToolProfileName
-        ? ` | ${this.t('tools.saved_profile', { name: config.activeToolProfileName })}`
-        : '';
-      if (mode === 'dashboard') {
-        const hint = profile === 'full'
-          ? this.t('tools.full_hint')
-          : profile === 'custom'
-            ? this.t('tools.custom_hint')
-            : this.t('tools.core_hint');
-        this.$.toolSummary.textContent = this.t('tools.dashboard_summary', {
-          profile: profileLabel,
-          saved: savedName,
-          enabled: enabled.length,
-          total: catalog.length,
-          hint,
-        });
-        return;
-      }
-      const hasOverrides = Boolean(
-        (config.enabledTools && config.enabledTools.length) ||
-        (config.disabledTools && config.disabledTools.length) ||
-        (config.enabledToolCategories && config.enabledToolCategories.length) ||
-        (config.disabledToolCategories && config.disabledToolCategories.length)
-      );
-      const source = hasOverrides ? this.t('tools.with_overrides') : this.t('tools.default_list');
-      this.$.toolSummary.textContent = this.t('tools.exposure_summary', {
-        profile: profileLabel,
-        saved: savedName,
-        enabled: enabled.length,
-        total: catalog.length,
-        source,
+      const hasOverrides = [config.enabledTools, config.disabledTools, config.enabledToolCategories,
+        config.disabledToolCategories].some((list) => list && list.length);
+      const summary = this.t(profile === 'lite' ? 'tools.lite_summary' : 'tools.exposure_summary', {
+        profile: this.t(`tools.profile_${profile}`),
+        saved: config.activeToolProfileName ? ` · ${config.activeToolProfileName}` : '',
+        entries: tools.length,
+        enabled: toolCatalog.filter((tool) => tool.enabled).length,
+        total: toolCatalog.length,
       });
+      const estimate = Number.isFinite(estimatedToolTokens)
+        ? this.t('tools.token_estimate', { tokens: estimatedToolTokens }) : '';
+      const hint = profile === 'lite' || mode === 'dashboard'
+        ? this.t(`tools.${profile}_hint`)
+        : this.t(hasOverrides ? 'tools.with_overrides' : 'tools.default_list');
+      this.$.toolSummary.textContent = [summary, estimate].filter(Boolean).join(' · ') + '\n' + hint;
     },
     normalizeToolProfile(profile) {
-      const name = String(profile && profile.name || '').trim();
-      if (!name) {
+      if (!String(profile && profile.name || '').trim()) {
         throw new Error(this.t('tools.profile_name_required'));
       }
-      const profileMode = String(profile.toolProfile || 'core').toLowerCase();
-      return {
-        name: name.slice(0, 80),
-        toolProfile: profileMode === 'full' || profileMode === 'custom' ? profileMode : 'core',
-        enabledToolCategories: this.parseList(profile.enabledToolCategories).map((item) => item.toLowerCase()),
-        disabledToolCategories: this.parseList(profile.disabledToolCategories).map((item) => item.toLowerCase()),
-        enabledTools: this.parseList(profile.enabledTools),
-        disabledTools: this.parseList(profile.disabledTools),
-        updatedAt: profile.updatedAt || new Date().toISOString(),
-      };
+      return normalizeToolProfile(profile);
     },
     normalizeToolProfiles(value) {
-      const result = [];
-      const seen = new Set();
-      (Array.isArray(value) ? value : []).forEach((profile) => {
-        try {
-          const normalized = this.normalizeToolProfile(profile);
-          const key = normalized.name.toLowerCase();
-          const existing = result.findIndex((item) => item.name.toLowerCase() === key);
-          if (existing >= 0) {
-            result[existing] = normalized;
-          } else if (!seen.has(key)) {
-            seen.add(key);
-            result.push(normalized);
-          }
-        } catch (error) {
-          // Backend validation repeats this; malformed imported entries are ignored in the panel.
-        }
-      });
-      return result.sort((left, right) => left.name.localeCompare(right.name));
+      return normalizeSavedToolProfiles(value);
     },
     getSavedToolProfiles() {
       const config = this.state && this.state.config ? this.state.config : {};
@@ -2479,7 +2435,9 @@ function createMethods(mode) {
       } else if (action === 'disable') {
         disabled.add(key);
       }
-      this.setControlValue('profileSelect', 'custom');
+      if (this.getControlValue('profileSelect') !== 'lite') {
+        this.setControlValue('profileSelect', 'custom');
+      }
       this.$.enabledCategoriesInput.value = Array.from(enabled).sort().join('\n');
       this.$.disabledCategoriesInput.value = Array.from(disabled).sort().join('\n');
       await this.persistConfig({ showNotice: true });
@@ -2900,7 +2858,7 @@ function createMethods(mode) {
     },
     applyPreset(profile) {
       this.setControlValue('profileSelect', profile);
-      if (profile !== 'custom') {
+      if (profile !== 'custom' && profile !== 'lite') {
         this.setControlValue('enabledCategoriesInput', '');
         this.setControlValue('disabledCategoriesInput', '');
         this.setControlValue('enabledToolsInput', '');

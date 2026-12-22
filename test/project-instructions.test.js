@@ -61,6 +61,8 @@ test('createCocosMcpProjectSkill writes the recommended MCP workflow skill', () 
   assert.equal(result.path, '.agents/skills/funplay-cocos-mcp-workflow/SKILL.md');
   const content = readProjectInstruction(projectPath, result.path).content;
   assert.match(content, /Funplay Cocos MCP Workflow/);
+  assert.match(content, /Lite.*`search_tools`.*`call_tool`.*"name":"get_scene_info","arguments":\{\}/);
+  assert.match(content, /`expected_context` alongside `name`/);
   assert.match(content, /inspect_asset_dependencies/);
   assert.match(content, /do not rebuild the entire prefab unless explicitly requested/);
   assert.match(content, /^---\nname: funplay-cocos-mcp-workflow\n/);

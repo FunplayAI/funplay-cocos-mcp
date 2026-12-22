@@ -240,6 +240,8 @@ One-click MCP setup uses `~/.kiro/settings/mcp.json`. **Configure + Skills** als
 
 The user-level configuration is written to `~/.qoder/settings.json`, or to `$QODER_CONFIG_DIR/settings.json` when that environment variable is set.
 
+For ordinary chat, [Qoder IDE Ask mode](https://docs.qoder.com/troubleshooting/mcp-common-issue) does not call MCP tools. For Cocos work, try [Lite](#lite) in Agent mode. [Qoder CLI](https://docs.qoder.com/cli/mcp-reference) enables lazy tool loading by default. Run `/mcp reload` after changing profiles.
+
 ```json
 {
   "mcpServers": {
@@ -398,11 +400,11 @@ Try a higher-level prompt in your AI client:
 - New projects use a project-derived port. The MCP Server dashboard shows the exact endpoint and supports pinning a fixed port.
 - If the configured port is busy, the server automatically falls back to the next available port and the panel/client config use the actual running port.
 - `GET /health` and `GET /tools` are read-only debug endpoints for quick local checks outside an MCP client.
-- The default `core` profile exposes 42 tools. Switch to `full` for all 109 tools, or use `custom` to include/exclude tool categories and individual tools.
+- The default `core` profile exposes 42 tools. Choose [Lite](#lite) for a smaller tool list, `full` for all 109 tools or `custom` to adjust categories and individual tools.
 - The panel checks GitHub releases automatically and also supports manual checks.
 - One-click update downloads the GitHub Release zip, verifies `SHA256SUMS.txt`, backs up the current extension, replaces the package files, and reloads the extension when the Cocos package API supports it. If reload is unavailable, restart Cocos Creator after installation. Git worktree and symlink installs are intentionally left to manual `git pull` or package replacement.
 - **Install for All Projects** uses the same release and SHA256 verification flow, targets the active Creator version's managed global directory, then asks Creator to scan and register the package. It preserves an active project copy instead of switching packages underneath an open settings window; the global copy is enabled immediately when no project copy is active, or on the next project open otherwise.
-- **Project Skills** manages the built-in `funplay-cocos-mcp-workflow` and `funplay-cocos-ui-composition` skills plus custom skills for all 13 one-click clients. The workflow skill is v4. The UI composition skill is v5 and covers splitting full-page designs into editable prefabs and checking fidelity by region. Version checks, diffs, backups, and restore include managed references, and user-owned reference files are protected. Codex, Antigravity, and Pi share `.agents/skills`. Codex and Antigravity can migrate their legacy built-ins while retaining the original files.
+- **Project Skills** manages the built-in `funplay-cocos-mcp-workflow` and `funplay-cocos-ui-composition` skills plus custom skills for all 13 one-click clients. Workflow v5 covers on-demand calls in Lite. The UI composition skill is v5 and covers splitting full-page designs into editable prefabs and checking fidelity by region. Version checks, diffs, backups, and restore include managed references, and user-owned reference files are protected. Codex, Antigravity, and Pi share `.agents/skills`. Codex and Antigravity can migrate their legacy built-ins while retaining the original files.
 - Streamable HTTP responses follow the MCP transport requirements for `Accept`, `MCP-Protocol-Version`, JSON-RPC notifications/responses, and optional `Mcp-Session-Id` sessions.
 - Tool listings include MCP `outputSchema` and `annotations`; structured tool results use a standard envelope with `ok`, `tool`, `callId`, `summary`, `data`, and follow-up `refs`.
 - `execute_javascript` safety checks are enabled by default. They block obvious risky filesystem and shell patterns such as delete/truncate calls, raw writable streams, path traversal, user/system absolute paths, and `child_process`. This is a guardrail, not a full sandbox; a call can explicitly pass `safety_checks: false` when you have reviewed the risk.
@@ -417,7 +419,7 @@ Try a higher-level prompt in your AI client:
 - **Embedded Cocos Extension** — No separate Python daemon or external bridge process is required for the Cocos-side plugin
 - **One-Click Client Configuration** — Configure Claude Code, Cursor, VS Code, Trae, Antigravity, Pi (1.0+), Kiro, Qoder, Kimi Code, Codex, OpenCode, and CodeBuddy (IDE 4.0+), or generate a DSH overlay with an explicit `--patch` launch command
 - **Project Context Built In** — Exposes live project, scene, selection, script diagnostics, logs, and interaction-history resources
-- **Focused by Default, Full When Needed** — `core` reduces tool-list noise; `full` exposes every available tool; `custom` plus saved profiles lets you tune and restore tool exposure by category or tool
+- **Tool profiles** — Start with `core`, discover tools on demand with `lite`, or list all tools with `full`. Save your own selection by category or tool.
 - **Visual Validation** — Scene/editor/preview screenshots and input simulation help AI verify UI and gameplay changes
 
 ## Highlights
@@ -447,14 +449,26 @@ Funplay MCP for Cocos follows the same design principles as Funplay MCP for Unit
 
 The current package exposes four capability layers:
 
-- **Tools** — 42 tools in `core`, 109 tools in `full`, plus `custom` include/exclude rules and saved tool profiles
+- **Tools** — 42 tools in `core`, 3 entry points in [Lite](#lite), 109 tools in `full`, plus `custom` rules and saved tool profiles
 - **Primary execution** — `execute_javascript` for scene/runtime and editor/browser automation
 - **Prompts** — `fix_script_errors`, `create_playable_prototype`, `scene_validation`, and `auto_wire_scene`, plus parameterized project workflows loaded from `mcp-prompts/*.md`. See [project isolation, Skills and workflow setup](docs/PROJECT_WORKFLOWS.md).
 - **Resources** — project context, scene summaries, current selection, script diagnostics, asset selection, logs, and MCP interaction history
 
 For the generated tool reference, including categories, profiles, and read/mutation hints, see [docs/TOOLS.md](./docs/TOOLS.md).
 
-The default `core` set is intentionally small: `execute_javascript`, `execute_scene_script`, `execute_editor_script`, `get_editor_state`, `get_tool_catalog`, `check_for_updates`, `get_selection`, `list_project_instructions`, `read_project_instruction`, `set_selection`, `get_project_info`, `get_build_config`, `build_project`, `get_build_status`, `save_build_config`, `get_preview_mode`, `create_scene`, `get_scene_info`, `get_hierarchy`, `list_scenes`, `open_scene`, `inspect_prefab`, `validate_prefab_references`, `inspect_prefab_instance`, `list_assets`, `inspect_asset`, `inspect_asset_dependencies`, `validate_asset_dependencies`, `open_asset`, `select_asset`, `run_script_diagnostics`, `get_recent_logs`, `search_project_logs`, `clear_logs`, `validate_scene`, `get_performance_snapshot`, `get_script_diagnostic_context`, `get_runtime_state`, `capture_editor_screenshot`, `capture_scene_screenshot`, `capture_preview_screenshot`, and `list_editor_windows`.
+The default `core` set includes `execute_javascript`, `execute_scene_script`, `execute_editor_script`, `get_editor_state`, `get_tool_catalog`, `check_for_updates`, `get_selection`, `list_project_instructions`, `read_project_instruction`, `set_selection`, `get_project_info`, `get_build_config`, `build_project`, `get_build_status`, `save_build_config`, `get_preview_mode`, `create_scene`, `get_scene_info`, `get_hierarchy`, `list_scenes`, `open_scene`, `inspect_prefab`, `validate_prefab_references`, `inspect_prefab_instance`, `list_assets`, `inspect_asset`, `inspect_asset_dependencies`, `validate_asset_dependencies`, `open_asset`, `select_asset`, `run_script_diagnostics`, `get_recent_logs`, `search_project_logs`, `clear_logs`, `validate_scene`, `get_performance_snapshot`, `get_script_diagnostic_context`, `get_runtime_state`, `capture_editor_screenshot`, `capture_scene_screenshot`, `capture_preview_screenshot`, and `list_editor_windows`.
+
+### Lite
+
+For local models with limited context, select `lite` in **Funplay → Tool Exposure**, then reconnect your MCP client or start a fresh session. This applies to all clients of this project. You can also set `"toolProfile": "lite"` or `COCOS_MCP_PROFILE=lite`. The default remains `core`.
+
+Lite lists three entries in `tools/list` by default. The panel estimates about 400 tokens for these definitions versus 6,100 for Core. Actual usage depends on the client, model and search results.
+
+1. `get_editor_state` gives a quick overview. Disabling it also removes this entry.
+2. Use `search_tools` with `{"query":"get_scene_info"}` to get that tool's input schema, or search by English or Chinese keywords. The optional `limit` is 1–5 and defaults to 3.
+3. Use `call_tool` with `{"name":"get_scene_info","arguments":{}}` to inspect the scene. For clients that cannot pass nested objects, replace `arguments` with `argumentsJson` containing a JSON object string.
+
+Lite searches and runs only enabled tools. It starts with Core and respects the same category and tool settings, with exclusions taking priority. Enable any extra tools you need in **Tool Exposure**. **Review the target and arguments before approving `call_tool`**. A blanket approval may also allow writes and script execution. For writes through legacy URLs, put the verified `expected_context` alongside `name`, outside the nested arguments.
 
 ### Creator builds
 
@@ -598,7 +612,7 @@ environment variable and restart Creator instead. Network/wildcard addresses
 can expose unauthenticated editor access: use only on a trusted network and
 reconfigure MCP clients after changing the address.
 
-`toolProfile: "custom"` starts from the `core` set, then adds `enabledToolCategories` / `enabledTools` and removes `disabledToolCategories` / `disabledTools`. The panel can save these exposure settings as named `savedToolProfiles` for quick restore or sharing. `enableSessions` is off by default because this server does not need cross-request client state for normal editor automation.
+Both `"toolProfile": "custom"` and `"toolProfile": "lite"` start from the `core` set. Each adds `enabledToolCategories` / `enabledTools` and removes `disabledToolCategories` / `disabledTools`. The panel can save these exposure settings as named `savedToolProfiles` for quick restore or sharing. `enableSessions` is off by default because this server does not need cross-request client state for normal editor automation.
 
 `enableConsoleLogging` defaults to `true`. Turn it off in **MCP Settings > Console Logs > Print MCP logs** to stop the extension and HTTP server from printing MCP information, warnings, and errors to the Cocos console. It takes effect immediately, persists per project, and does not restart MCP, clear history, mute project-script logs, or change stdio protocol output.
 

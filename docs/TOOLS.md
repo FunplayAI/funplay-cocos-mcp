@@ -9,7 +9,16 @@ Generated from `lib/tool-registry.js`. The default `core` profile exposes 42 too
 | Profile | Tool Count | Purpose |
 |---|---:|---|
 | `core` | 42 | Focused default surface for common editor automation. |
+| `lite` | 3 | Discover enabled tools on demand. Uses the same access rules as core. |
 | `full` | 109 | All built-in tools, including destructive and low-level helpers. |
+
+## Lite Mode
+
+Default entry points are `get_editor_state`, `search_tools`, `call_tool`. Disabling `get_editor_state` also removes its entry point.
+
+Use `search_tools` with `{"query":"get_scene_info"}` to read the input schema, then pass `{"name":"get_scene_info","arguments":{}}` to `call_tool`. Keyword search returns up to three matches by default (limit 1–5). Use `argumentsJson` instead of `arguments` if your client requires a JSON string.
+
+Review the target and inputs when approving `call_tool`. It can run enabled scripts and make changes. Put any `expected_context` on the outer call. Reconnect after changing profiles.
 
 ## Core Tools
 
